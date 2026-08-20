@@ -30,8 +30,11 @@
   /* ---------- TOP BAR ---------- */
   .top{position:fixed;left:0;right:0;top:0;height:64px;z-index:60;background:var(--bg);
     border-bottom:var(--bw) solid var(--ink);display:flex;align-items:stretch;}
-  .top .logo{width:64px;border-right:var(--bw) solid var(--ink);display:flex;align-items:center;justify-content:center;
-    font-weight:700;font-size:18px;letter-spacing:.02em;}
+  .top .logo{width:auto;padding:0 22px;border-right:var(--bw) solid var(--ink);display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;letter-spacing:.14em;text-transform:uppercase;}
+  .top .acct{border-left:var(--bw) solid var(--ink);padding:0 18px;display:flex;align-items:center;background:var(--panel);
+    font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;}
+  .top .acct:hover{background:var(--ink);color:#fff;}
   .tabs{display:flex;align-items:center;gap:10px;padding:0 18px;}
   .tab{border:var(--bw) solid var(--ink);border-radius:var(--r);padding:9px 16px;background:var(--panel);
     font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
@@ -314,6 +317,15 @@
   .mact{display:flex;gap:10px;align-items:center;margin-top:20px;}
   .mact .sp{flex:1;}
 
+  .inv-empty{grid-column:1/-1;border:1.5px dashed var(--ink);border-radius:var(--r);padding:52px 20px;text-align:center;
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);}
+  .tut-step{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:13px 0;border-top:1px solid var(--hair);}
+  .tut-step:first-of-type{border-top:none;}
+  .tut-step .n{font-family:var(--mono);font-size:19px;font-weight:700;}
+  .tut-step h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;}
+  .tut-step p{font-size:12px;color:var(--soft);line-height:1.55;margin:0;}
+  .tut-tips{margin-top:12px;padding:10px 12px;border:1px solid var(--ink);border-radius:var(--r);
+    font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:2;}
   /* ---------- EXPORT PICKER ---------- */
   .exp-list{max-height:300px;overflow-y:auto;border:var(--bw) solid var(--ink);border-radius:var(--r);margin-bottom:4px;}
   .exp-row{display:flex;gap:10px;padding:9px 11px;border-bottom:1px solid var(--hair);cursor:pointer;align-items:center;user-select:none;}
@@ -397,7 +409,7 @@
 <body>
 
 <header class="top">
-  <div class="logo">M<span style="font-weight:400">.</span></div>
+  <div class="logo">Mendia<span style="font-weight:400">.</span></div>
   <nav class="tabs" aria-label="Pages">
     <button class="tab on" data-page="inventory">Inventory</button>
     <button class="tab" data-page="calendar">Calendar</button>
@@ -407,10 +419,10 @@
     <div class="stat tok" id="tokPosts">&lt;00&gt; posts</div>
     <div class="stat tok" id="tokSched">&lt;00&gt; scheduled</div>
     <div class="stat tok" id="syncTok">LOCAL</div>
-    <button class="tab" id="authBtn" style="display:none">Sign in</button>
     <div class="note">Plan what withstands<br>the feed and the grid</div>
     <div style="width:110px"><div class="barcode"></div><div class="tok" style="margin-top:3px">MND—2026.08</div></div>
   </div>
+  <button class="acct" id="authBtn">Account</button>
   <div class="clockblk"><b id="clock">–:––</b><span id="clockdate">–</span></div>
 </header>
 
@@ -603,7 +615,32 @@
       <button class="btn" onclick="closeAuth()">Stay local</button>
       <div class="sp"></div>
       <button class="btn" onclick="doAuth('up')">Create account</button>
-      <button class="btn primary" onclick="doAuth('in')">Sign in ///</button>
+      <button class="btn primary" onclick="doAuth('in')">Log in ///</button>
+    </div>
+  </div>
+</div>
+<!-- ============ TUTORIAL (first visit) ============ -->
+<div class="overlay" id="tutOverlay">
+  <div class="modal" style="width:520px" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div class="mhead"><h2 id="tutTitle">Welcome to Mendia</h2></div>
+    <div class="msub">BRAINSTORM — PLAN — REVIEW /// ONE LOOP FOR YOUR INSTAGRAM CONTENT</div>
+    <div class="barcode" style="margin-bottom:14px"></div>
+    <div class="tut-step"><div class="n">01</div><div>
+      <h3>Brainstorm</h3>
+      <p>An infinite canvas for collecting references. Double-click anywhere for a note, use the left toolbar for frames, tables, checklists, images, and reel-idea videos — then pull a string from any node's edge dots to connect ideas.</p>
+    </div></div>
+    <div class="tut-step"><div class="n">02</div><div>
+      <h3>Inventory</h3>
+      <p>Every post lives here — title, caption, hashtags, and as much media as you want. Click a card to edit, drag to reorder, drag onto a folder to file it, and filter by draft / scheduled / posted.</p>
+    </div></div>
+    <div class="tut-step"><div class="n">03</div><div>
+      <h3>Calendar</h3>
+      <p>Drag posts onto dates to schedule. Double-click a chip to edit, mark posted, or delete. Weekly and monthly views, plus a collapsible panel of everything unscheduled.</p>
+    </div></div>
+    <div class="tut-tips">⌘Z UNDO ANYWHERE /// EXPORT PDF FROM ANY PAGE /// SIGN IN (TOP RIGHT) TO SAVE ACROSS SESSIONS</div>
+    <div class="mact">
+      <div class="sp"></div>
+      <button class="btn primary" onclick="closeTut()">Start ///</button>
     </div>
   </div>
 </div>
@@ -621,32 +658,11 @@ const SWATCHES=[
 ];
 let uidc=1;
 const P=(t,c,h,s,kind,date,status,folder)=>({id:uidc++,title:t,caption:c,tags:h,sw:s,kind:kind||'Post',date:date||null,status:status||(date?'scheduled':'draft'),folder:folder||null,media:[]});
-let folders=['Spring set'];
-let posts=[
-  P('Analog grain study','Pulled 35mm scans from the archive — leaning into dust, halation, and soft blacks for the spring set.',['#film','#texture','#moodboard'],0,'Carousel',null,null,'Spring set'),
-  P('Studio BTS reel','Quick cut of the reference wall coming together. Voiceover over ambient room tone, captions on.',['#bts','#process'],1,'Reel','2026-08-21'),
-  P('Type specimen v2','Side-by-side of the two display faces we saved — which one holds up at caption size?',['#typography','#wip'],4,'Post'),
-  P('Saved: ceramic glazes','Reposting the glaze test grid that started this whole palette. Credit in caption.',['#reference','#ceramics'],3,'Saved reel'),
-  P('Palette drop 04','Six tones pulled from last week\u2019s references. Swipe for the pairings we\u2019d actually use.',['#palette','#color'],2,'Carousel','2026-08-25',null,'Spring set'),
-  P('Client moodboard teaser','A corner of the board — full reveal after sign-off. Which direction would you pick?',['#moodboard','#studio'],5,'Post',null,null,'Spring set'),
-  P('Saved: motion refs','Three saved reels on easing + speed ramps, stitched with notes on why each one works.',['#motion','#reference'],0,'Saved reel'),
-  P('Process dump, week 33','Everything pinned, printed, and taped this week. Zero polish, all signal.',['#process','#studio'],1,'Carousel','2026-08-17','posted')
-];
+let folders=[];
+let posts=[];
 const nid=p=>p+Math.random().toString(36).slice(2,8);
-let nodes=[
-  {id:'f1',type:'frame',x:60,y:60,w:540,h:360,flabel:'Spring set — direction'},
-  {id:'t1',type:'text',x:96,y:120,w:200,h:60,body:'Thesis: tactile beats polished. Grain, paper, hands in frame.'},
-  {id:'p1',type:'post',x:340,y:104,w:216,h:0,postId:posts[0].id},
-  {id:'ck1',type:'checklist',x:96,y:250,w:210,h:0,items:[{text:'Pull 10 saved reels',done:true},{text:'Pick 3 anchor refs',done:false},{text:'Draft carousel copy',done:false}]},
-  {id:'t2',type:'text',x:120,y:490,w:230,h:60,body:'Q: can saved reels auto-import as reference nodes?'},
-  {id:'tb1',type:'table',x:660,y:90,w:280,h:0,rows:[['Format','Cadence'],['Reel','2 / week'],['Carousel','1 / week'],['Story',' daily']]},
-  {id:'p2',type:'post',x:680,y:330,w:216,h:0,postId:posts[3].id}
-];
-let edges=[
-  {id:'e1',from:'t1',to:'p1',label:'anchor ref'},
-  {id:'e2',from:'p2',to:'p1',label:'same palette'},
-  {id:'e3',from:'ck1',to:'tb1',label:''}
-];
+let nodes=[];
+let edges=[];
 
 /* =================== HISTORY (undo / redo) =================== */
 let hist=[],hi=-1;
@@ -770,7 +786,14 @@ function visiblePosts(){
 function renderInventory(){
   renderFolderBar();
   invGrid.innerHTML='';
-  visiblePosts().forEach(p=>{
+  const vis=visiblePosts();
+  if(!vis.length){
+    const e=document.createElement('div');
+    e.className='inv-empty';
+    e.textContent=posts.length?'NO POSTS MATCH THIS FILTER':'INVENTORY IS EMPTY — HIT ＋ NEW POST, OR START ON THE BRAINSTORM CANVAS';
+    invGrid.appendChild(e);
+  }
+  vis.forEach(p=>{
     const el=document.createElement('article');
     el.className='pcard';
     el.draggable=true;el.dataset.id=p.id;
@@ -935,7 +958,7 @@ function toggleSide(){
 function renderSide(){
   const list=document.getElementById('sideList');
   const un=posts.filter(p=>!p.date);
-  list.innerHTML=un.length?'':'<div class="side-empty">EVERYTHING IS SCHEDULED ///</div>';
+  list.innerHTML=un.length?'':`<div class="side-empty">${posts.length?'EVERYTHING IS SCHEDULED ///':'NO POSTS YET'}</div>`;
   un.forEach(p=>{
     const m=document.createElement('div');
     m.className='mini';m.draggable=true;
@@ -1721,13 +1744,21 @@ let supabaseC=null,authUser=null,wsId=null,saveTimer=null;
 function setSync(t){const el=document.getElementById('syncTok');if(el)el.textContent=t;}
 function updateAuthUI(){
   const b=document.getElementById('authBtn');
-  if(!supabaseC){b.style.display='none';return;}
-  b.style.display='';
-  b.textContent=authUser?(authUser.email.split('@')[0]+' · sign out'):'Sign in';
+  b.textContent=authUser?authUser.email.split('@')[0]:'Log In';
+  b.title=authUser?'Signed in as '+authUser.email+' — click to log out':'Log in to sync your workspace';
 }
+document.getElementById('authBtn').addEventListener('click',async()=>{
+  if(supabaseC&&authUser){await supabaseC.auth.signOut();return;}
+  openAuth();
+  if(!supabaseC){
+    const m=document.getElementById('aMsg');
+    m.style.color='#8E2F3F';
+    m.textContent='SYNC NOT CONFIGURED — ADD YOUR SUPABASE URL + ANON KEY TO config.js (SEE README)';
+  }
+});
 async function initCloud(){
   const cfg=window.MENDIA_CONFIG||{};
-  if(!cfg.url||!cfg.anonKey||String(cfg.url).includes('YOUR-PROJECT')){setSync('LOCAL MODE');return;}
+  if(!cfg.url||!cfg.anonKey||String(cfg.url).includes('YOUR-PROJECT')){setSync('LOCAL MODE');updateAuthUI();return;}
   try{
     const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
     supabaseC=m.createClient(cfg.url,cfg.anonKey);
@@ -1740,11 +1771,7 @@ async function initCloud(){
       if(u&&!wasIn)loadWorkspace();
       if(!u){wsId=null;setSync('NOT SIGNED IN');}
     });
-    document.getElementById('authBtn').addEventListener('click',async()=>{
-      if(authUser){await supabaseC.auth.signOut();}
-      else openAuth();
-    });
-  }catch(e){console.error(e);setSync('CLOUD UNAVAILABLE');}
+  }catch(e){console.error(e);setSync('CLOUD UNAVAILABLE');updateAuthUI();}
 }
 function openAuth(){document.getElementById('aMsg').textContent='';document.getElementById('authOverlay').classList.add('on');document.getElementById('aEmail').focus();}
 function closeAuth(){document.getElementById('authOverlay').classList.remove('on');}
@@ -1829,6 +1856,12 @@ async function storeFile(f){
   }catch(e){console.error(e);setSync('UPLOAD FAILED — KEPT LOCAL');return URL.createObjectURL(f);}
 }
 
+/* =================== FIRST-VISIT TUTORIAL =================== */
+function tutorialSeen(){try{return localStorage.getItem('mendia_tut')==='1';}catch(e){return false;}}
+function markTutorial(){try{localStorage.setItem('mendia_tut','1');}catch(e){}}
+function closeTut(){document.getElementById('tutOverlay').classList.remove('on');markTutorial();}
+document.getElementById('tutOverlay').addEventListener('click',e=>{if(e.target.id==='tutOverlay')closeTut();});
+
 /* =================== BOOT =================== */
 document.querySelectorAll('#invFilterSeg button').forEach(b=>b.addEventListener('click',()=>{
   invFilter=b.dataset.f;
@@ -1846,6 +1879,7 @@ setTool('select');
 commit(); /* initial history snapshot */
 updateHistBtns();
 initCloud();
+if(!tutorialSeen())document.getElementById('tutOverlay').classList.add('on');
 </script>
 </body>
 </html>
