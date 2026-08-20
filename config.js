@@ -10,6 +10,6 @@
  * Leave the placeholders as-is to run in local (no-sync) mode.
  */
 window.MENDIA_CONFIG = {
-  url: "https://YOUR-PROJECT.supabase.co",
-  anonKey: "YOUR-ANON-PUBLIC-KEY"
+  url: "https://lsoyecfxctcxzkscalod.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxzb3llY2Z4Y3RjeHprc2NhbG9kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyMTQ1OTUsImV4cCI6MjEwMjc5MDU5NX0.wzTtRuEaHMjMhdzGgEHKY6r7rk8r8uYpGcb-LGwektE"
 };
