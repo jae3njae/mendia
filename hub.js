@@ -225,9 +225,9 @@ function drawLine(el,pts){
   let lo=Math.min(...ys),hi=Math.max(...ys);if(lo===hi){lo-=1;hi+=1;}
   const X=i=>W*(t[i]-t[0])/((t[t.length-1]-t[0])||1),Y=v=>H-6-(H-12)*(v-lo)/(hi-lo);
   el.innerHTML=`<div class="ax"><span>${num(hi)}</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Followers from ${num(ys[0])} to ${num(ys[ys.length-1])}">
-    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#CFD1D5" vector-effect="non-scaling-stroke"/>
-    <polyline fill="none" stroke="#161618" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}"/>
-    <line class="cross" y1="0" y2="${H}" stroke="#65686E" vector-effect="non-scaling-stroke" style="display:none"/></svg>
+    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#D8D1C5" vector-effect="non-scaling-stroke"/>
+    <polyline fill="none" stroke="#7B7368" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}"/>
+    <line class="cross" y1="0" y2="${H}" stroke="#A69B8A" vector-effect="non-scaling-stroke" style="display:none"/></svg>
     <div class="ax"><span>${dayName(pts[0].x)} (${num(lo)} at the bottom)</span><span>${dayName(pts[pts.length-1].x)}</span></div><div class="tipbox"></div>`;
   const svg=el.querySelector('svg'),tip=el.querySelector('.tipbox'),cross=el.querySelector('.cross');
   svg.addEventListener('pointermove',e=>{

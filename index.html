@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mendia</title>
-<meta name="theme-color" content="#161618">
+<meta name="theme-color" content="#F3EFE8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -125,7 +125,7 @@
         <div class="world" id="world"></div>
         <svg class="edges" id="edgeSvg">
           <defs>
-            <marker id="arw" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#121212"/></marker>
+            <marker id="arw" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#45413B"/></marker>
           </defs>
           <g id="edgePaths"></g>
           <path class="temp" id="tempPath" style="display:none"></path>
@@ -190,10 +190,10 @@
       <span class="lab" id="expCount"></span>
       <div style="flex:1"></div>
       <label class="lab" style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)">
-        <input type="checkbox" id="expCal" checked style="width:14px;height:14px;accent-color:#121212"> Calendar pages
+        <input type="checkbox" id="expCal" checked style="width:14px;height:14px;accent-color:#736B60"> Calendar pages
       </label>
       <label class="lab" style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)">
-        <input type="checkbox" id="expBoard" checked style="width:14px;height:14px;accent-color:#121212"> Brainstorm board
+        <input type="checkbox" id="expBoard" checked style="width:14px;height:14px;accent-color:#736B60"> Brainstorm board
       </label>
     </div>
     <div class="exp-list" id="expList"></div>
@@ -212,7 +212,7 @@
     <div class="barcode" style="margin-bottom:16px"></div>
     <div class="field"><label class="lab" for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" placeholder="you@studio.com"></div>
     <div class="field"><label class="lab" for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
-    <div class="msub" id="aMsg" style="margin:2px 0 0;min-height:14px;color:#B3261E"></div>
+    <div class="msub" id="aMsg" style="margin:2px 0 0;min-height:14px;color:#A8453B"></div>
     <div class="mact">
       <button class="btn" onclick="closeAuth()">Stay local</button>
       <div class="sp"></div>
@@ -278,7 +278,7 @@
     <div class="field"><label class="lab" for="hBody">Caption</label><textarea class="tall" id="hBody"></textarea></div>
     <div class="field"><label class="lab" for="hWhy">Why it fits</label><input id="hWhy"></div>
     <div class="field"><label class="lab" for="hUrl">Inspired by (link)</label><input id="hUrl" type="url" placeholder="https://"></div>
-    <div id="hMsg" role="alert" style="color:#B3261E;min-height:21px"></div>
+    <div id="hMsg" role="alert" style="color:#A8453B;min-height:21px"></div>
     <div class="mact" style="flex-wrap:wrap;margin-top:8px">
       <button class="btn" id="hArch" onclick="archiveIdea()">Archive</button>
       <button class="btn" id="hPost" onclick="ideaToPost()">Add to calendar</button>
@@ -1472,7 +1472,7 @@ document.getElementById('authBtn').addEventListener('click',async()=>{
   closeSettings();openAuth();
   if(!supabaseC){
     const m=document.getElementById('aMsg');
-    m.style.color='#B3261E';
+    m.style.color='#A8453B';
     m.textContent='Saving is not set up. Add your Supabase details to config.js.';
   }
 });
@@ -1498,7 +1498,7 @@ async function initCloud(){
         if(pendingJoin){
           openAuth();
           const m=document.getElementById('aMsg');
-          m.style.color='#121212';
+          m.style.color='#45413B';
           m.textContent='Log in or create an account to see the shared workspace.';
         }
       }
@@ -1522,7 +1522,7 @@ async function doAuth(mode){
       if(error)throw error;
       if(data&&data.session){closeAuth();}
       else{
-        msg.style.color='#121212';
+        msg.style.color='#45413B';
         msg.textContent='Account created. Confirm it from the email we sent, then log in.';
       }
     }else{
@@ -1530,7 +1530,7 @@ async function doAuth(mode){
       if(error)throw error;
       closeAuth();
     }
-  }catch(e){msg.style.color='#B3261E';msg.textContent=e.message||'That did not work.';}
+  }catch(e){msg.style.color='#A8453B';msg.textContent=e.message||'That did not work.';}
 }
 async function afterLogin(){
   setSync('LOADING…');
@@ -1645,7 +1645,7 @@ async function openShare(){
   }catch(e){
     console.error(e);
     document.getElementById('shareLink').value='';
-    msgEl.style.color='#B3261E';
+    msgEl.style.color='#A8453B';
     msgEl.textContent='Could not get the link. Check that schema-v2.sql has been run.';
   }
 }
@@ -1657,7 +1657,7 @@ async function copyShare(){
   if(!v)return;
   try{await navigator.clipboard.writeText(v);}
   catch(e){document.getElementById('shareLink').select();document.execCommand('copy');}
-  msgEl.style.color='#121212';
+  msgEl.style.color='#45413B';
   msgEl.textContent='Copied';
 }
 document.getElementById('shareBtn').addEventListener('click',()=>{closeSettings();openShare();});
