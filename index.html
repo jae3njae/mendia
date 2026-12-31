@@ -448,14 +448,18 @@
   ::-webkit-scrollbar-thumb{background:var(--ink);border:3px solid var(--bg);border-radius:99px;}
   ::-webkit-scrollbar-track{background:transparent;}
 </style>
+<link rel="stylesheet" href="hub.css">
 </head>
 <body>
 
 <header class="top">
   <div class="logo">Mendia<span style="font-weight:400">.</span></div>
   <nav class="tabs" aria-label="Pages">
-    <button class="tab on" data-page="inventory">Inventory</button>
+    <button class="tab on" data-page="ideas">Ideas</button>
     <button class="tab" data-page="calendar">Calendar</button>
+    <button class="tab" data-page="messaging">Messaging<span class="n" id="msgCount"></span></button>
+    <button class="tab" data-page="insights">Insights</button>
+    <button class="tab" data-page="inventory">Inventory</button>
     <button class="tab" data-page="canvas">Brainstorm</button>
   </nav>
   <div class="mid">
@@ -472,8 +476,49 @@
 
 <div class="stage">
 
+  <!-- ============ CONTENT HUB (hub.js) ============ -->
+  <section class="page on" id="page-ideas">
+    <div class="pagehead">
+      <h1>Content ideas</h1>
+      <div class="ann" id="ideaAnn"></div>
+      <div class="sp"></div>
+      <button class="btn hubonly" onclick="openConnect()">Connect</button>
+      <button class="btn primary hubonly" onclick="openIdea()">＋ New idea</button>
+    </div>
+    <div class="fbar" id="ideaTools">
+      <div class="seg mini" id="hubKind"><button data-k="idea">Ideas</button><button data-k="save">Saves</button><button data-k="trend">Trends</button></div>
+      <select class="hub-sel" id="ideaAcct" aria-label="Account"></select>
+      <select class="hub-sel" id="ideaStatus" aria-label="Status"><option value="open">Not posted</option><option value="next">Up next</option><option value="filming">Filming</option><option value="editing">Editing</option><option value="posted">Posted</option><option value="archived">Archived</option></select>
+      <select class="hub-sel" id="ideaCat" aria-label="Group"></select>
+      <input class="hub-sel" id="ideaQ" type="search" placeholder="Search" aria-label="Search">
+    </div>
+    <div class="inv-scroll" id="ideaBody"></div>
+  </section>
+
+  <section class="page" id="page-messaging">
+    <div class="pagehead">
+      <h1>Messaging</h1>
+      <div class="ann" id="msgAnn"></div>
+    </div>
+    <div class="fbar" id="msgTools">
+      <div class="seg mini" id="msgStat"><button data-k="new">New</button><button data-k="replied">Replied</button><button data-k="done">No reply needed</button></div>
+      <div class="seg mini" id="msgKind"><button data-k="">All</button><button data-k="dm">DMs</button><button data-k="comment">Comments</button></div>
+    </div>
+    <div class="inv-scroll" id="msgBody"></div>
+  </section>
+
+  <section class="page" id="page-insights">
+    <div class="pagehead">
+      <h1>Insights</h1>
+      <div class="ann" id="insAnn"></div>
+      <div class="sp"></div>
+      <select class="hub-sel" id="insAcct" aria-label="Account"></select>
+    </div>
+    <div class="inv-scroll" id="insBody"></div>
+  </section>
+
   <!-- ============ INVENTORY ============ -->
-  <section class="page on" id="page-inventory">
+  <section class="page" id="page-inventory">
     <div class="pagehead">
       <h1>Post Inventory</h1>
       <div class="ann" id="invcount"></div>
@@ -670,14 +715,18 @@
     <div class="msub">BRAINSTORM — PLAN — REVIEW /// ONE LOOP FOR YOUR INSTAGRAM CONTENT</div>
     <div class="barcode" style="margin-bottom:14px"></div>
     <div class="tut-step"><div class="n">01</div><div>
+      <h3>Ideas, Messaging, Insights</h3>
+      <p>Claude and Muse can fill these in for you once you log in and press Connect on the Ideas page.</p>
+    </div></div>
+    <div class="tut-step"><div class="n">02</div><div>
       <h3>Brainstorm</h3>
       <p>An infinite canvas for collecting references. Double-click anywhere for a note, use the left toolbar for frames, tables, checklists, images, and reel-idea videos — then pull a string from any node's edge dots to connect ideas.</p>
     </div></div>
-    <div class="tut-step"><div class="n">02</div><div>
+    <div class="tut-step"><div class="n">03</div><div>
       <h3>Inventory</h3>
       <p>Every post lives here — title, caption, hashtags, and as much media as you want. Click a card to edit, drag to reorder, drag onto a folder to file it, and filter by draft / scheduled / posted.</p>
     </div></div>
-    <div class="tut-step"><div class="n">03</div><div>
+    <div class="tut-step"><div class="n">04</div><div>
       <h3>Calendar</h3>
       <p>Drag posts onto dates to schedule. Double-click a chip to edit, mark posted, or delete. Weekly and monthly views, plus a collapsible panel of everything unscheduled.</p>
     </div></div>
@@ -705,6 +754,56 @@
     </div>
   </div>
 </div>
+<!-- ============ IDEA MODAL (hub.js) ============ -->
+<div class="overlay" id="hubOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hTitle">
+    <div class="mhead" style="margin-bottom:16px"><h2 id="hTitle">Idea</h2></div>
+    <div class="field"><label class="lab" for="hName">Title</label><input id="hName" maxlength="300"></div>
+    <div class="field"><label class="lab" for="hHook">Hook</label><input id="hHook" maxlength="500"></div>
+    <div class="two">
+      <div class="field"><label class="lab" for="hAcct">Account</label><input id="hAcct" list="hAccts" placeholder="@account"><datalist id="hAccts"></datalist></div>
+      <div class="field"><label class="lab" for="hStat">Status</label><select id="hStat"><option value="idea">Idea</option><option value="next">Up next</option><option value="filming">Filming</option><option value="editing">Editing</option><option value="posted">Posted</option><option value="archived">Archived</option></select></div>
+      <div class="field"><label class="lab" for="hFmt">Format</label><input id="hFmt" list="hFmts" placeholder="Reel"><datalist id="hFmts"><option value="Reel"><option value="Carousel"><option value="Post"></datalist></div>
+      <div class="field"><label class="lab" for="hDate">Post date</label><input id="hDate" type="date"></div>
+    </div>
+    <div class="field"><label class="lab" for="hBeats">Shots or slides, one per line</label><textarea class="tall" id="hBeats"></textarea></div>
+    <div class="field"><label class="lab" for="hBody">Caption</label><textarea class="tall" id="hBody"></textarea></div>
+    <div class="field"><label class="lab" for="hWhy">Why it fits</label><input id="hWhy"></div>
+    <div class="field"><label class="lab" for="hUrl">Inspired by (link)</label><input id="hUrl" type="url" placeholder="https://"></div>
+    <div id="hMsg" role="alert" style="color:#8E2F3F;min-height:21px"></div>
+    <div class="mact" style="flex-wrap:wrap;margin-top:8px">
+      <button class="btn" id="hArch" onclick="archiveIdea()">Archive</button>
+      <button class="btn" id="hPost" onclick="ideaToPost()">Add to calendar</button>
+      <div class="sp"></div>
+      <button class="btn" onclick="closeIdea()">Cancel</button>
+      <button class="btn primary" onclick="saveIdeaClose()">Save</button>
+    </div>
+  </div>
+</div>
+<!-- ============ CONNECT MODAL (hub.js) ============ -->
+<div class="overlay" id="conOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conTitle">
+    <div class="mhead" style="margin-bottom:10px"><h2 id="conTitle">Connect Claude and Muse</h2></div>
+    <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything in this hub, post, or send a reply.</p>
+    <div class="con-sec"><h3>Claude</h3>
+      <ol><li>In Claude, open Settings, then Connectors, then Add custom connector.</li><li>Name it Mendia and paste this address:</li></ol>
+      <div class="codebox" id="conUrl"></div>
+      <button class="btn sm" onclick="copyText($('conUrl').textContent)">Copy address</button>
+      <p style="margin-top:8px">Then press Connect and log in to Mendia when it asks.</p>
+    </div>
+    <div class="con-sec"><h3>Muse</h3>
+      <ol><li>Make a key and copy it. It is only shown once.</li><li>Paste this message into Muse:</li></ol>
+      <div class="codebox" id="conMuse"></div>
+      <button class="btn sm" onclick="copyText($('conMuse').textContent)">Copy message</button>
+      <button class="btn sm" onclick="newKey()">Make a key</button>
+      <div class="codebox" id="conNew" style="display:none"></div>
+      <p style="margin-top:8px">Give Muse the key only in its secure prompt, not in the chat.</p>
+      <div id="conKeys"></div>
+    </div>
+    <div class="mact"><div class="sp"></div><button class="btn primary" onclick="closeConnect()">Done</button></div>
+  </div>
+</div>
+<div id="hubToast" role="status"></div>
 <div class="topmenu" id="wsMenu"></div>
 <div id="printDoc"></div>
 
@@ -759,7 +858,7 @@ function tickClock(){
   document.getElementById('clockdate').textContent=d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 }
 tickClock();setInterval(tickClock,30000);
-let currentPage='inventory';
+let currentPage='ideas';
 document.querySelectorAll('.tab[data-page]').forEach(b=>{
   b.addEventListener('click',()=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
@@ -789,8 +888,8 @@ function coverHTML(p,showKind){
   const first=p.media&&p.media[0];
   let inner=first
     ?(first.type==='video'?`<video src="${first.url}" muted playsinline preload="metadata"></video>`:`<img src="${first.url}" alt="">`)
-    :`<div class="mono-g">${monogram(p.title)}</div>`;
-  const kind=showKind?`<div class="kind">${displayKind(p)}</div>`:'';
+    :`<div class="mono-g">${escH(monogram(p.title))}</div>`;
+  const kind=showKind?`<div class="kind">${escH(displayKind(p))}</div>`:'';
   const count=(p.media&&p.media.length>1)?`<div class="count">${p.media.length}</div>`:'';
   return inner+kind+count;
 }
@@ -866,9 +965,9 @@ function renderInventory(){
       <div class="stat ${p.status}">${p.status}</div>
       <div class="img cover" style="${p.media&&p.media.length?'':'background:'+SWATCHES[p.sw]}">${coverHTML(p,true)}</div>
       <div class="tx">
-        <h3>${p.title}</h3>
-        <div class="cap">${p.caption}</div>
-        <div class="tags">${p.tags.join(' ')}</div>
+        <h3>${escH(p.title)}</h3>
+        <div class="cap">${escH(p.caption)}</div>
+        <div class="tags">${escH(p.tags.join(' '))}</div>
       </div>`;
     el.addEventListener('click',()=>{if(!didDrag)openModal({mode:'edit',postId:p.id});});
     el.addEventListener('dragstart',e=>{
@@ -914,7 +1013,7 @@ invGrid.addEventListener('drop',e=>{
 /* =================== CALENDAR =================== */
 let view='month';
 let calFilter='all';
-let anchorDate=new Date(2026,7,19);
+let anchorDate=new Date();
 const calGrid=document.getElementById('calGrid');
 const fmtKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=fmtKey(new Date());
@@ -955,10 +1054,17 @@ function renderCal(){
     posts.filter(p=>p.date===key&&(calFilter==='all'||p.status===calFilter)).forEach(p=>{
       const c=document.createElement('div');
       c.className='chip'+(p.status==='posted'?' posted':'');c.draggable=!RO;
-      c.innerHTML=`<span class="sw" style="${thumbStyle(p)}"></span><span class="t">${p.title}</span><span class="x" title="Unschedule">×</span>`;
+      c.innerHTML=`<span class="sw" style="${thumbStyle(p)}"></span><span class="t">${escH(p.title)}</span><span class="x" title="Unschedule">×</span>`;
       c.querySelector('.x').addEventListener('click',ev=>{ev.stopPropagation();if(RO)return;p.date=null;if(p.status==='scheduled')p.status='draft';commit();renderAll();});
       c.addEventListener('dragstart',e=>{if(RO)return;e.dataTransfer.setData('text/plain','post:'+p.id);e.stopPropagation();});
       c.addEventListener('dblclick',e=>{e.stopPropagation();if(RO){openModal({mode:'edit',postId:p.id});return;}openChipPop(cell,p);});
+      cell.appendChild(c);
+    });
+    hubSuggestions(key).forEach(i=>{
+      const c=document.createElement('div');
+      c.className='chip sug';c.title='Suggested date. Click to open the idea.';
+      c.innerHTML=`<span class="sw"></span><span class="t">${escH(i.title)}</span>`;
+      c.addEventListener('click',e=>{e.stopPropagation();openIdea(i.id);});
       cell.appendChild(c);
     });
     const add=document.createElement('button');
@@ -991,7 +1097,7 @@ function openDayPop(cell,key){
     const pl=pop.querySelector('.picklist');pl.classList.toggle('on');
     if(pl.innerHTML===''){
       const un=posts.filter(p=>!p.date);
-      pl.innerHTML=un.length?un.map(p=>`<button data-id="${p.id}"><span class="sw" style="${thumbStyle(p)}"></span>${p.title}</button>`).join('')
+      pl.innerHTML=un.length?un.map(p=>`<button data-id="${p.id}"><span class="sw" style="${thumbStyle(p)}"></span>${escH(p.title)}</button>`).join('')
         :'<div class="side-empty">Nothing unscheduled</div>';
       pl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
         const p2=posts.find(p=>p.id===+b.dataset.id);
@@ -1029,7 +1135,7 @@ function renderSide(){
     const m=document.createElement('div');
     m.className='mini';m.draggable=!RO;
     m.innerHTML=`<div class="thumb cover" style="${p.media&&p.media.length?'':'background:'+SWATCHES[p.sw]}">${coverHTML(p,false)}</div>
-      <div class="tx"><b>${p.title}</b><span>${p.tags.join(' ')}</span></div>`;
+      <div class="tx"><b>${escH(p.title)}</b><span>${escH(p.tags.join(' '))}</span></div>`;
     m.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','post:'+p.id));
     m.addEventListener('dblclick',()=>openModal({mode:'edit',postId:p.id}));
     list.appendChild(m);
@@ -1319,9 +1425,9 @@ function buildNode(n){
   else if(n.type==='post'){
     const p=posts.find(x=>x.id===n.postId);
     if(!p){return el;}
-    el.innerHTML=`<div class="ntag">${displayKind(p)}${p.date?' · '+p.date.slice(5):''}</div>
+    el.innerHTML=`<div class="ntag">${escH(displayKind(p))}${p.date?' · '+p.date.slice(5):''}</div>
       <div class="pimg cover" style="${p.media&&p.media.length?'':'background:'+SWATCHES[p.sw]}">${coverHTML(p,false)}</div>
-      <div class="ptx"><b>${p.title}</b><span>${p.caption}</span></div>`;
+      <div class="ptx"><b>${escH(p.title)}</b><span>${escH(p.caption)}</span></div>`;
     el.querySelectorAll('img,video').forEach(m=>m.addEventListener('load',()=>{syncHeights();renderEdges();}));
     el.addEventListener('dblclick',e=>{e.stopPropagation();openModal({mode:'edit',postId:p.id});});
   }
@@ -1689,7 +1795,7 @@ function toggleInvPick(e){
   document.getElementById('insMenu').classList.remove('on');
   const el=document.getElementById('invPick');
   if(el.classList.contains('on')){el.classList.remove('on');return;}
-  el.innerHTML=posts.map(p=>`<button data-id="${p.id}"><span class="sw" style="${thumbStyle(p)}"></span>${p.title}</button>`).join('')
+  el.innerHTML=posts.map(p=>`<button data-id="${p.id}"><span class="sw" style="${thumbStyle(p)}"></span>${escH(p.title)}</button>`).join('')
     ||'<div class="side-empty">INVENTORY EMPTY</div>';
   el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     const c=centerWorld();
@@ -1738,7 +1844,7 @@ function pdThumb(p){
   const first=p.media&&p.media.find(m=>m.type==='image');
   const inner=first?`<img src="${first.url}" alt="">`
     :`<div style="width:100%;height:100%;background:${SWATCHES[p.sw]}"></div><div class="mg">${monogram(p.title)}</div>`;
-  return `<div class="pd-thumb">${inner}<div class="kk">${displayKind(p)}</div></div>`;
+  return `<div class="pd-thumb">${inner}<div class="kk">${escH(displayKind(p))}</div></div>`;
 }
 function pdMonthGrid(ym,sel){
   const [y,m]=ym.split('-').map(Number);
@@ -1912,6 +2018,7 @@ async function initCloud(){
         document.body.classList.remove('ro');
         updateWsTok();updateShareBtn();
         setSync('NOT SIGNED IN');
+        hubLoad();
         if(pendingJoin){
           openAuth();
           const m=document.getElementById('aMsg');
@@ -2006,6 +2113,7 @@ async function selectWorkspace(id){
     renderAll();
     updateWsTok();updateShareBtn();
     setSync(RO?'VIEWING':'SYNCED');
+    hubLoad();
   }catch(e){console.error(e);setSync('SYNC ERROR');}
 }
 function updateWsTok(){
@@ -2141,6 +2249,9 @@ function markTutorial(){try{localStorage.setItem('mendia_tut','1');}catch(e){}}
 function closeTut(){document.getElementById('tutOverlay').classList.remove('on');markTutorial();}
 document.getElementById('tutOverlay').addEventListener('click',e=>{if(e.target.id==='tutOverlay')closeTut();});
 
+</script>
+<script src="hub.js"></script>
+<script>
 /* =================== BOOT =================== */
 document.querySelectorAll('#invFilterSeg button').forEach(b=>b.addEventListener('click',()=>{
   invFilter=b.dataset.f;

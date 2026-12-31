@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect to Mendia</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{background:#EDECE6;color:#121212;font:15px/1.5 "Space Grotesk",sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+  main{background:#fff;border:1.5px solid #121212;border-radius:3px;box-shadow:8px 8px 0 rgba(18,18,18,.85);padding:28px;max-width:460px;width:100%}
+  h1{font-size:21px;margin-bottom:12px;overflow-wrap:anywhere}
+  p,ul{margin-bottom:14px}ul{padding-left:20px}
+  label{display:block;font-weight:600;margin-bottom:12px}
+  input{display:block;width:100%;font:inherit;border:1.5px solid #121212;border-radius:3px;padding:10px 12px;margin-top:5px}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  button{font:600 15px "Space Grotesk",sans-serif;border:1.5px solid #121212;border-radius:3px;background:#fff;color:#121212;padding:11px 20px;cursor:pointer}
+  button.k{background:#121212;color:#fff}button:disabled{opacity:.5}
+  :focus-visible{outline:2px solid #121212;outline-offset:2px}
+  #err{color:#8E2F3F;min-height:1.5em}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Connect to Mendia</h1>
+  <p id="err" role="alert"></p>
+  <form id="login" hidden>
+    <label>Email<input id="email" type="email" autocomplete="email" required></label>
+    <label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+    <button class="k">Log in</button>
+  </form>
+  <div id="ask" hidden>
+    <p>Signed in as <b id="who"></b>. After you allow it, you go back to <b id="host"></b>.</p>
+    <p>It will act as you in Mendia, so it can:</p>
+    <ul>
+      <li>Read your ideas, calendar, messages and insights</li>
+      <li>Add and change ideas, saves, trends, insights and draft replies</li>
+    </ul>
+    <p>Only allow this if you just started connecting it yourself.</p>
+    <div class="acts"><button class="k" id="yes">Allow</button><button id="no">Don't allow</button></div>
+  </div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
+const $=id=>document.getElementById(id),cfg=window.MENDIA_CONFIG;
+const sb=createClient(cfg.url,cfg.anonKey);
+const id=new URLSearchParams(location.search).get('authorization_id');
+const fail=m=>{$('err').textContent=m;};
+async function show(){
+  $('login').hidden=$('ask').hidden=true;fail('');
+  if(!id){fail('This page opens when you connect an app to Mendia. Start again from Claude.');return;}
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){$('login').hidden=false;return;}
+  const {data,error}=await sb.auth.oauth.getAuthorizationDetails(id);
+  if(error){fail('This request has expired or is not valid. Start again from Claude.');return;}
+  if(!data.authorization_id&&data.redirect_url){location.href=data.redirect_url;return;}
+  $('title').textContent=`Let ${data.client.name} use your Mendia?`;
+  $('who').textContent=user.email;
+  $('host').textContent=new URL(data.redirect_uri).host;
+  $('ask').hidden=false;
+}
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+  if(error)fail(error.message);else show();
+});
+async function decide(ok){
+  $('yes').disabled=$('no').disabled=true;
+  const o={skipBrowserRedirect:true};
+  const {data,error}=ok?await sb.auth.oauth.approveAuthorization(id,o):await sb.auth.oauth.denyAuthorization(id,o);
+  if(error){fail('That did not work. Start again from Claude.');$('yes').disabled=$('no').disabled=false;return;}
+  location.href=data.redirect_url;
+}
+$('yes').addEventListener('click',()=>decide(true));
+$('no').addEventListener('click',()=>decide(false));
+show().catch(e=>{console.error(e);fail('Could not reach Mendia. Check that its database is running, then try again.');});
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# The function checks sign-in itself, so apps can discover how to sign in.
+[functions.mendia]
+verify_jwt = false

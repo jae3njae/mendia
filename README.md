@@ -3,6 +3,9 @@
 Instagram content workflow for creatives who collect references.
 **Brainstorm → Plan → Review**, in one loop:
 
+- **Ideas**: post ideas, sorted saves and trends for each account. Planned ideas show as dashed suggestions on the calendar until you accept them.
+- **Messaging**: DMs and comments that need a reply, with suggested replies. Mendia never sends anything; you reply in Instagram.
+- **Insights**: followers and post numbers over time.
 - **Post Inventory** — card grid of drafts with media, hashtags, status (draft / scheduled / posted), and folders. Drag to reorder, drag onto folders to file.
 - **Calendar** — weekly/monthly views. Drag posts onto dates, double-click chips to edit, mark posted, or delete. Filter by status.
 - **Brainstorm** — infinite canvas (EnString-style): notes, frames, tables, checklists, image uploads, reel-idea video uploads, and labeled strings between nodes. Marquee select, zoom-at-cursor, undo/redo everywhere.
@@ -21,6 +24,8 @@ Vanilla HTML/CSS/JS, no build step. Persistence and auth via [Supabase](https://
 
 > The anon key is safe to commit — it's designed to be public. Row-level security means each account can only ever read/write its own workspace and its own media folder.
 
+5. For Ideas, Messaging and Insights, run [`schema-v3.sql`](schema-v3.sql) the same way. It only adds new tables.
+
 **2. Run locally**
 
 Any static server works:
@@ -38,6 +43,19 @@ python3 -m http.server 8000
 2. Repo **Settings → Pages → Source: Deploy from branch**, pick `main` / root.
 3. Done — the site is static, so Pages hosts it as-is.
 
+## Connect Claude and Muse
+
+[`supabase/functions/mendia`](supabase/functions/mendia/index.ts) is a connector (MCP server) at
+`https://<project-ref>.supabase.co/functions/v1/mendia`. It can read the hub and calendar, and add or change
+ideas, saves, trends, insights and inbox messages. It has no delete tool and can't post or send messages.
+Anything you edit or archive in Mendia is skipped by later pulls.
+
+1. Deploy it: `supabase functions deploy mendia --project-ref <project-ref>`. "Verify JWT" must be off (see `supabase/config.toml`), because the function checks sign-in itself.
+2. For Claude, in the Supabase dashboard:
+   - **Authentication → URL Configuration**: set the Site URL to the address of this site.
+   - **Authentication → OAuth Server**: turn it on, set the authorization path to `/consent.html`, and allow dynamic client registration.
+3. In Mendia, open **Ideas → Connect** and follow the steps for Claude and Muse. Muse uses a key you make there. Only its fingerprint is stored, and you can turn it off any time.
+
 ## How syncing works
 
 - Without configuring `config.js`, the app runs in **LOCAL MODE**: fully functional, nothing persists across refresh.
@@ -50,5 +68,6 @@ python3 -m http.server 8000
 
 - Media uploaded before signing in isn't retroactively uploaded — re-attach it once signed in.
 - Free-tier storage caps apply to large videos.
-- No realtime multi-device merge yet — last write wins.
+- Ideas, messages and insights are saved one row at a time in their own tables, so automatic pulls can't overwrite your workspace.
+- No realtime multi-device merge yet for posts and the board — last write wins.
 - Next: review/approval share links, Instagram grid preview, mobile layout.
