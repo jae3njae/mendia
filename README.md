@@ -3,11 +3,12 @@
 Instagram content workflow for creatives who collect references.
 **Brainstorm → Plan → Review**, in one loop:
 
+- **Home**: a grid with your next posts, saved inspiration, your live Instagram profile, what to film, messages, followers and folders. Every tile opens its page.
 - **Ideas**: post ideas, sorted saves and trends for each account. Planned ideas show as dashed suggestions on the calendar until you accept them.
 - **Messaging**: DMs and comments that need a reply, with suggested replies. Mendia never sends anything; you reply in Instagram.
 - **Insights**: followers and post numbers over time.
-- **Post Inventory** — card grid of drafts with media, hashtags, status (draft / scheduled / posted), and folders. Drag to reorder, drag onto folders to file.
-- **Calendar** — weekly/monthly views. Drag posts onto dates, double-click chips to edit, mark posted, or delete. Filter by status.
+- **Posts**: card grid with media, hashtags and status. Drag to reorder, or onto a folder to file. Folders are shared by posts, ideas and saves.
+- **Calendar** — weekly/monthly views. Drag posts onto dates, click a post to edit, mark posted, or delete. Filter by status.
 - **Brainstorm** — infinite canvas (EnString-style): notes, frames, tables, checklists, image uploads, reel-idea video uploads, and labeled strings between nodes. Marquee select, zoom-at-cursor, undo/redo everywhere.
 - **Export** — select posts and print a designed PDF: calendar month grids, a schedule table, per-post sheets, and a vector rendering of the brainstorm board.
 
@@ -54,13 +55,13 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 2. For Claude, in the Supabase dashboard:
    - **Authentication → URL Configuration**: set the Site URL to the address of this site.
    - **Authentication → OAuth Server**: turn it on, set the authorization path to `/consent.html`, and allow dynamic client registration.
-3. In Mendia, open **Ideas → Connect** and follow the steps for Claude and Muse. Muse uses a key you make there. Only its fingerprint is stored, and you can turn it off any time.
+3. In Mendia, open **Settings → Connect** and follow the steps for Claude and Muse. Muse uses a key you make there. Only its fingerprint is stored, and you can turn it off any time.
 
 ## How syncing works
 
 - Without configuring `config.js`, the app runs in **LOCAL MODE**: fully functional, nothing persists across refresh.
-- With config set, a **Sign in** button appears in the top bar. Sign up / sign in with email + password.
-- On sign-in, your workspace loads (or is created on first use). Every change — posts, folders, calendar, the whole board — auto-saves about a second after you stop, with live status in the top bar (`SAVING…` → `SYNCED 4:13 PM`).
+- With config set, a **Log in** button appears in Settings. Sign up / sign in with email + password.
+- On sign-in, your workspace loads (or is created on first use). Every change — posts, folders, calendar, the whole board — auto-saves about a second after you stop, with the status above the Settings button (Saving, then Saved).
 - Photos and videos you upload while signed in go to Supabase Storage and get permanent URLs; media added while signed **out** lives only for that browser session.
 - One workspace per account (latest-updated wins if multiple exist).
 
@@ -70,4 +71,18 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 - Free-tier storage caps apply to large videos.
 - Ideas, messages and insights are saved one row at a time in their own tables, so automatic pulls can't overwrite your workspace.
 - No realtime multi-device merge yet for posts and the board — last write wins.
-- Next: review/approval share links, Instagram grid preview, mobile layout.
+- Dragging needs a mouse or trackpad. On a phone, open a post and set its date and folder.
+- The Instagram tile uses Instagram's own profile embed, so it only works for public accounts.
+
+## Touch, sound and motion
+
+`feedback.js` gives each kind of action its own pattern, following Apple's haptics guidance: a tick when a choice changes, a firmer tap when you pick something up or drop it, and separate patterns for success, warning and error.
+
+| Device | Touch | Sound and motion |
+|---|---|---|
+| Android phone | Yes, all patterns | Yes |
+| iPhone, iOS 17.4 to 26.4 | One light tap | Yes |
+| iPhone, other versions | No, Safari doesn't allow it | Yes |
+| Computer | No, browsers don't allow it | Yes |
+
+Touch and Sound can be turned off in Settings.

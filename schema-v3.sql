@@ -28,6 +28,7 @@ create table if not exists public.hub_items (
   creator text not null default '',
   category text not null default '',         -- Make, Learn, Go/Buy, Inspiration, Shared, Ask me
   theme text not null default '',
+  folder text not null default '',           -- same folder names as posts
   why text not null default '',
   film_order numeric,
   planned_date date,

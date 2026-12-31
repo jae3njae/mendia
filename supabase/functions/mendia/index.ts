@@ -68,6 +68,7 @@ const fields = {
   creator: text(80).optional(),
   category: text(40).optional().describe("For saves: Make, Learn, Go/Buy, Inspiration, Shared or Ask me"),
   theme: text(60).optional(),
+  folder: text(60).optional().describe("A folder in Mendia. Reuse a name from mendia_overview where one fits"),
   why: text(1000).optional().describe("One line on why it fits this account"),
   film_order: z.number().optional(),
   planned_date: date.optional().describe("Suggested post date. Shows as a suggestion on the calendar"),
@@ -93,6 +94,11 @@ function tool<S extends z.ZodRawShape>(
 function must<T>(r: { data: T; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message);
   return r.data;
+}
+async function folderNames(c: Ctx) {
+  const w = must(await db.from("workspaces").select("data").eq("id", c.ws).single()) as { data: { folders?: string[] } };
+  const used = must(await db.from("hub_items").select("folder").eq("workspace_id", c.ws).neq("folder", "")) as { folder: string }[];
+  return [...new Set([...(w.data?.folders ?? []), ...used.map((r) => r.folder)])];
 }
 async function log(c: Ctx, what: string, added: number, updated: number, skipped: number) {
   must(await db.from("hub_syncs").insert({ workspace_id: c.ws, source: c.source, what, added, updated, skipped }));
@@ -141,6 +147,7 @@ function build(c: Ctx) {
     return {
       counts: { ideas: await count("idea"), saves: await count("save"), trends: await count("trend") },
       messages_waiting: await waiting(),
+      folders: await folderNames(c),
       up_next: must(await db.from("hub_items").select("id,title,account,status,format,planned_date")
         .eq("workspace_id", c.ws).eq("kind", "idea").in("status", ["next", "filming", "editing"])
         .order("film_order", { nullsFirst: false }).limit(20)),
@@ -160,7 +167,7 @@ function build(c: Ctx) {
       limit: z.number().int().min(1).max(200).default(50), offset: z.number().int().min(0).default(0),
     }, async (a) => {
     let q = db.from("hub_items").select(
-      "id,external_id,account,status,title,hook,body,format,length,beats,tags,url,creator,category,theme,why,film_order,planned_date,source,created_at",
+      "id,external_id,account,status,title,hook,body,format,length,beats,tags,url,creator,category,theme,folder,why,film_order,planned_date,source,created_at",
     ).eq("workspace_id", c.ws).eq("kind", a.kind);
     q = a.status ? q.eq("status", a.status) : q.neq("status", "archived");
     if (a.account) q = q.eq("account", handle(a.account));
