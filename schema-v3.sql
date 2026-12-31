@@ -72,12 +72,27 @@ create table if not exists public.hub_messages (
   url text not null default '' check (url = '' or url ~* '^https?://'),
   post_title text not null default '',
   draft_reply text not null default '',
-  status text not null default 'new' check (status in ('new','replied','done')),
+  reply text not null default '',            -- the reply you approved, sent word for word
+  claimed_at timestamptz,                    -- when Muse picked the reply up, so it is never sent twice
+  status text not null default 'new' check (status in ('new','sending','replied','done')),
   source text not null default 'you',
   created_at timestamptz not null default now(),
   unique (workspace_id, kind, account, external_id)
 );
 create index if not exists hub_messages_inbox_idx on public.hub_messages (workspace_id, status, received_at desc);
+
+-- ---------- email list for the brief: only people who asked for it ----------
+create table if not exists public.hub_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references public.workspaces(id) on delete cascade,
+  email text not null check (email = lower(email) and email ~ '^[^[:space:]@,;<>"]+@[^[:space:]@,;<>"]+[.][^[:space:]@,;<>"]+$' and length(email) <= 254),
+  name text not null default '',
+  instagram text not null default '',
+  active boolean not null default true,      -- false once someone unsubscribes; pulls never turn it back on
+  source text not null default 'you',
+  created_at timestamptz not null default now(),
+  unique (workspace_id, email)
+);
 
 -- ---------- pull history ----------
 create table if not exists public.hub_syncs (
@@ -108,6 +123,7 @@ alter table public.hub_items enable row level security;
 alter table public.hub_insights enable row level security;
 alter table public.hub_messages enable row level security;
 alter table public.hub_syncs enable row level security;
+alter table public.hub_subscribers enable row level security;
 alter table public.connector_tokens enable row level security;
 
 drop policy if exists hub_items_owner on public.hub_items;
@@ -118,9 +134,16 @@ drop policy if exists hub_insights_owner on public.hub_insights;
 create policy hub_insights_owner on public.hub_insights for all to authenticated
   using (public.owns_workspace(workspace_id)) with check (public.owns_workspace(workspace_id));
 
+-- Connected apps go through the connector, so only you can approve a reply or read the email list.
 drop policy if exists hub_messages_owner on public.hub_messages;
 create policy hub_messages_owner on public.hub_messages for all to authenticated
-  using (public.owns_workspace(workspace_id)) with check (public.owns_workspace(workspace_id));
+  using (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null)
+  with check (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null);
+
+drop policy if exists hub_subscribers_owner on public.hub_subscribers;
+create policy hub_subscribers_owner on public.hub_subscribers for all to authenticated
+  using (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null)
+  with check (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null);
 
 drop policy if exists hub_syncs_owner on public.hub_syncs;
 create policy hub_syncs_owner on public.hub_syncs for select to authenticated
@@ -133,7 +156,7 @@ create policy connector_tokens_owner on public.connector_tokens for all to authe
   using (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null)
   with check (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null);
 
-revoke all on public.hub_items, public.hub_insights, public.hub_messages, public.hub_syncs, public.connector_tokens from anon;
-grant select, insert, update, delete on public.hub_items, public.hub_insights, public.hub_messages, public.connector_tokens to authenticated;
+revoke all on public.hub_items, public.hub_insights, public.hub_messages, public.hub_subscribers, public.hub_syncs, public.connector_tokens from anon;
+grant select, insert, update, delete on public.hub_items, public.hub_insights, public.hub_messages, public.hub_subscribers, public.connector_tokens to authenticated;
 grant select on public.hub_syncs to authenticated;
-grant all on public.hub_items, public.hub_insights, public.hub_messages, public.hub_syncs, public.connector_tokens to service_role;
+grant all on public.hub_items, public.hub_insights, public.hub_messages, public.hub_subscribers, public.hub_syncs, public.connector_tokens to service_role;

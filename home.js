@@ -87,8 +87,9 @@ function renderSidebar(){
     }
   }else if(pg==='messaging'){
     const inKind=hub.messages.filter(m=>!hub.msgKind||m.kind===hub.msgKind),inStat=hub.messages.filter(m=>m.status===hub.msgStatus);
-    h+='<h2>Messaging</h2>'+[['new','Needs a reply','inbox'],['replied','Replied','done'],['done','No reply needed','archive']].map(([v,t,i])=>row(i,t,inKind.filter(m=>m.status===v).length,hub.msgStatus===v,()=>{hub.msgStatus=v;renderMessages();renderSidebar();})).join('');
-    h+='<h3>Type</h3>'+[['','Everything','posts'],['dm','DMs','chat'],['comment','Comments','idea']].map(([v,t,i])=>row(v==='comment'?'edit':i,t,inStat.filter(m=>!v||m.kind===v).length,hub.msgKind===v,()=>{hub.msgKind=v;renderMessages();renderSidebar();})).join('');
+    h+='<h2>Messaging</h2>'+[['new','Needs a reply','inbox'],['sending','Waiting to send','go'],['replied','Replied','done'],['done','No reply needed','archive']].map(([v,t,i])=>row(i,t,inKind.filter(m=>m.status===v).length,!hub.showList&&hub.msgStatus===v,()=>{hub.showList=false;hub.msgStatus=v;renderMessages();renderSidebar();})).join('');
+    if(!hub.showList)h+='<h3>Type</h3>'+[['','Everything','posts'],['dm','DMs','chat'],['comment','Comments','idea']].map(([v,t,i])=>row(v==='comment'?'edit':i,t,inStat.filter(m=>!v||m.kind===v).length,hub.msgKind===v,()=>{hub.msgKind=v;renderMessages();renderSidebar();})).join('');
+    h+='<h3>Brief</h3>'+row('user','Email list',hub.subs.filter(s=>s.active).length,hub.showList,()=>{hub.showList=true;renderMessages();renderSidebar();});
   }else if(pg==='insights'){
     h+='<h2>Accounts</h2>'+[...new Set(hub.insights.map(r=>r.account))].sort().map(a=>row('user',a,null,hub.insAcct===a,()=>{hub.insAcct=a;renderInsights();renderSidebar();})).join('');
   }else{
@@ -204,6 +205,18 @@ function snapped(key,title){
 }
 
 /* ---------- settings ---------- */
+const THEMES=['classic','soft','navy'];
+const theme=()=>document.documentElement.dataset.theme||'soft';
+function setTheme(t,quiet){
+  if(!THEMES.includes(t))return;
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('mendia_theme',t);}catch(e){}
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--shell').trim();
+  document.querySelectorAll('[data-theme-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themePick===t));
+  if(!quiet)fb('selection');
+}
+document.querySelectorAll('[data-theme-pick]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.themePick)));
+setTheme(theme(),true);
 function drawSettings(){
   for(const k of ['touch','sound'])$('sw-'+k).setAttribute('aria-checked',FB.on[k]);
   $('sw-touch').disabled=!FB.canTouch;

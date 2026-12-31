@@ -1,7 +1,8 @@
 // Mendia connector: an MCP server that Claude and Muse use to read and fill the content hub.
 // Claude signs in with OAuth (Supabase Auth). Muse uses a connector key made in Mendia.
 // It can add and update ideas, saves, trends, insights and inbox messages. It can't
-// delete anything or send anything to Instagram, and it only reads the calendar and inventory, so it never overwrites your workspace.
+// delete anything or send anything to Instagram itself. Muse can pick up replies you approved in Mendia and
+// send them from your account; it can't change them here. The connector only reads the calendar and inventory, so it never overwrites your workspace.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.121.0";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js";
@@ -292,7 +293,7 @@ function build(c: Ctx) {
     title: "Add DMs and comments to the inbox",
     description: "Puts Instagram DMs and comments that may need a reply in the user's Messaging inbox. Send one row per DM conversation " +
       "(its latest message) and one per comment. A conversation with a newer message returns to New; one already handled stays handled. " +
-      "Nothing is ever sent to Instagram. Leave out passwords, codes, addresses and payment or health details.",
+      "This tool sends nothing to Instagram. Leave out passwords, codes, addresses and payment or health details.",
     annotations: write,
   }, {
     messages: z.array(z.object({
@@ -312,14 +313,17 @@ function build(c: Ctx) {
         ...m, person: who, account: acct, received_at: at, workspace_id: c.ws, source: c.source,
         external_id: m.external_id ?? (m.kind === "dm" ? who : (await sha256([who, m.url ?? "", m.text].join("|"))).slice(0, 32)),
       };
-      const old = must(await db.from("hub_messages").select("id,received_at").eq("workspace_id", c.ws)
+      const old = must(await db.from("hub_messages").select("id,received_at,status,reply").eq("workspace_id", c.ws)
         .eq("kind", m.kind).eq("account", acct).eq("external_id", row.external_id).maybeSingle());
       if (!old) {
         must(await db.from("hub_messages").insert(row));
         added++;
       } else if (new Date(old.received_at) < new Date(at)) {
-        must(await db.from("hub_messages").update({ ...row, draft_reply: m.draft_reply ?? "", status: "new" })
-          .eq("id", old.id).eq("workspace_id", c.ws));
+        must(await db.from("hub_messages").update({
+          ...row, status: "new", reply: "", claimed_at: null,
+          // They wrote again before your reply went out, so it goes back to you as a draft.
+          draft_reply: old.status === "sending" ? old.reply : m.draft_reply ?? "",
+        }).eq("id", old.id).eq("workspace_id", c.ws));
         updated++;
       } else skipped++;
     }
@@ -351,8 +355,58 @@ function build(c: Ctx) {
   }, async ({ id, draft_reply, status }) => {
     if (draft_reply === undefined && status === undefined) throw new Error("Send draft_reply, status or both");
     const r = must(await db.from("hub_messages").update({ draft_reply, status }).eq("id", id).eq("workspace_id", c.ws)
-      .select("id,person,status,draft_reply").maybeSingle());
-    if (!r) throw new Error("No message with that id");
+      .neq("status", "sending").select("id,person,status,draft_reply").maybeSingle());
+    if (!r) throw new Error("No message with that id, or the user's reply to it is waiting to be sent");
+    return r;
+  });
+
+  tool(s, "add_subscribers", {
+    title: "Add people to the brief email list",
+    description: "Only for people who sent their own email address after being asked if they want the brief. Never add an address found anywhere else. " +
+      "Someone who unsubscribed stays unsubscribed. Returns counts, not the list.",
+    annotations: write,
+  }, {
+    people: z.array(z.object({
+      email: z.string().trim().toLowerCase().max(254).regex(/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/, "Not a valid email address"),
+      name: text(80).optional(), instagram: text(80).optional().describe("Their Instagram handle"),
+    })).min(1).max(100),
+  }, async ({ people }) => {
+    const rows = [...new Map(people.map((x) => [x.email, {
+      email: x.email, name: x.name ?? "", instagram: handle(x.instagram ?? ""), workspace_id: c.ws, source: c.source,
+    }])).values()];
+    const added = (must(await db.from("hub_subscribers").upsert(rows, { onConflict: "workspace_id,email", ignoreDuplicates: true })
+      .select("id")) as unknown[]).length;
+    await log(c, "subscribers", added, 0, rows.length - added);
+    return { added, already_known: rows.length - added };
+  });
+
+  // Only Muse can send Instagram messages, so Claude isn't offered these two.
+  if (c.source === "claude") return s;
+
+  tool(s, "replies_to_send", {
+    title: "Pick up approved replies",
+    description: "DM replies the user wrote and approved in Mendia. Send each one from the named account to the named person, word for word, once. " +
+      "Then call reply_sent for each. Each reply is handed out only one time. If the right conversation isn't certain, don't send it: report sent false.",
+    annotations: { ...write, idempotentHint: false },
+  }, {}, async () => {
+    const open = must(await db.from("hub_messages").select("id").eq("workspace_id", c.ws).eq("kind", "dm")
+      .eq("status", "sending").is("claimed_at", null).order("received_at").limit(20)) as { id: string }[];
+    if (!open.length) return [];
+    return must(await db.from("hub_messages").update({ claimed_at: new Date().toISOString() })
+      .eq("workspace_id", c.ws).in("id", open.map((r) => r.id)).eq("status", "sending").is("claimed_at", null)
+      .select("id,account,person,url,their_message:text,reply"));
+  });
+
+  tool(s, "reply_sent", {
+    title: "Report whether a reply was sent",
+    description: "Call after replies_to_send. sent true marks it replied. sent false puts it back in the user's inbox as a draft.",
+    annotations: write,
+  }, { id: z.uuid(), sent: z.boolean() }, async ({ id, sent }) => {
+    const row = must(await db.from("hub_messages").select("reply").eq("id", id).eq("workspace_id", c.ws).maybeSingle()) as { reply: string } | null;
+    const r = row && must(await db.from("hub_messages")
+      .update(sent ? { status: "replied" } : { status: "new", draft_reply: row.reply, reply: "", claimed_at: null })
+      .eq("id", id).eq("workspace_id", c.ws).eq("status", "sending").not("claimed_at", "is", null).select("id,person,status").maybeSingle());
+    if (!r) throw new Error("No picked up reply with that id");
     return r;
   });
   return s;

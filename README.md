@@ -5,7 +5,7 @@ Instagram content workflow for creatives who collect references.
 
 - **Home**: a grid with your next posts, saved inspiration, your live Instagram profile, what to film, messages, followers and folders. Every tile opens its page.
 - **Ideas**: post ideas, sorted saves and trends for each account. Planned ideas show as dashed suggestions on the calendar until you accept them.
-- **Messaging**: DMs and comments that need a reply, with suggested replies. Mendia never sends anything; you reply in Instagram.
+- **Messaging**: DMs and comments that need a reply, with suggested replies. Write a DM reply and press Send reply, and Muse sends it word for word the next time it checks. Comment replies are copied into Instagram. The brief's email list is here too, and only you can read it.
 - **Insights**: followers and post numbers over time.
 - **Posts**: card grid with media, hashtags and status. Drag to reorder, or onto a folder to file. Folders are shared by posts, ideas and saves.
 - **Calendar** — weekly/monthly views. Drag posts onto dates, click a post to edit, mark posted, or delete. Filter by status.
@@ -48,7 +48,8 @@ python3 -m http.server 8000
 
 [`supabase/functions/mendia`](supabase/functions/mendia/index.ts) is a connector (MCP server) at
 `https://<project-ref>.supabase.co/functions/v1/mendia`. It can read the hub and calendar, and add or change
-ideas, saves, trends, insights and inbox messages. It has no delete tool and can't post or send messages.
+ideas, saves, trends, insights and inbox messages. It has no delete tool and can't post. Muse can pick up
+DM replies you approved and send them, each one once. Claude can't.
 Anything you edit or archive in Mendia is skipped by later pulls.
 
 1. Deploy it: `supabase functions deploy mendia --project-ref <project-ref>`. "Verify JWT" must be off (see `supabase/config.toml`), because the function checks sign-in itself.
@@ -86,3 +87,7 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 | Computer | No, browsers don't allow it | Yes |
 
 Touch and Sound can be turned off in Settings.
+
+## Colors
+
+Settings has three color themes: Classic (white, grey, black), Soft (beige, white, warm grey) and Navy. The choice is saved on each device. Themes are lists of variables at the top of `style.css`.

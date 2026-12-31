@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script>try{const t=localStorage.getItem('mendia_theme');if(['classic','soft','navy'].includes(t))document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="print.css">
 </head>
@@ -45,7 +46,7 @@
   </section>
 
   <section class="page" id="page-messaging">
-    <div class="pagehead"><h1>Messaging</h1><div class="ann" id="msgAnn"></div></div>
+    <div class="pagehead"><h1 id="msgTitle">Messaging</h1><div class="ann" id="msgAnn"></div></div>
     <div class="inv-scroll" id="msgBody"></div>
   </section>
 
@@ -252,8 +253,10 @@
 <div class="overlay" id="setOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle" style="margin-bottom:12px">Settings</h2>
+    <b>Colors</b>
+    <div class="themes" role="group" aria-label="Colors"><button data-theme-pick="classic" data-fb="off" aria-pressed="false"><i><span style=background:#161618></span><span style=background:#D9DADD></span><span style=background:#FFFFFF></span></i>Classic</button><button data-theme-pick="soft" data-fb="off" aria-pressed="false"><i><span style=background:#736B60></span><span style=background:#EBE3D6></span><span style=background:#FFFFFF></span></i>Soft</button><button data-theme-pick="navy" data-fb="off" aria-pressed="false"><i><span style=background:#1F3560></span><span style=background:#D3DAE6></span><span style=background:#FFFFFF></span></i>Navy</button></div>
     <div class="setrow"><div><b>Account</b><span class="muted" id="setWho"></span></div><button class="btn sm" id="wsTok" style="display:none"></button><button class="btn sm" id="authBtn">Log in</button></div>
-    <div class="setrow hubonly"><div><b>Claude and Muse</b><span class="muted">Let them add ideas, messages and insights</span></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
+    <div class="setrow hubonly"><div><b>Claude and Muse</b><span class="muted">Let them add ideas, messages and insights, and let Muse send your replies</span></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
     <div class="setrow"><div><label for="igInput"><b>Instagram on your homepage</b></label><span class="muted">Public accounts, separated by commas</span></div><input class="hub-sel" id="igInput" placeholder="@account" style="width:210px"></div>
     <div class="setrow" id="shareRow"><div><b>Share</b><span class="muted">Give someone a view-only link</span></div><button class="btn sm" id="shareBtn" style="display:none">Get link</button></div>
     <div class="setrow"><div><b id="l-touch">Touch</b><span class="muted" id="d-touch"></span></div><button class="switch" role="switch" data-fb="off" id="sw-touch" aria-labelledby="l-touch" aria-describedby="d-touch" onclick="FB.toggle('touch');drawSettings()"></button></div>
@@ -292,7 +295,7 @@
 <div class="overlay" id="conOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conTitle">
     <div class="mhead" style="margin-bottom:10px"><h2 id="conTitle">Connect Claude and Muse</h2></div>
-    <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything in this hub, post, or send a reply.</p>
+    <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything here or publish posts. Muse only sends the replies you approve with Send reply.</p>
     <div class="con-sec"><h3>Claude</h3>
       <ol><li>In Claude, open Settings, then Connectors, then Add custom connector.</li><li>Name it Mendia and paste this address:</li></ol>
       <div class="codebox" id="conUrl"></div>
@@ -306,6 +309,9 @@
       <button class="btn sm" onclick="newKey()">Make a key</button>
       <div class="codebox" id="conNew" style="display:none"></div>
       <p style="margin-top:8px">Give Muse the key only in its secure prompt, not in the chat.</p>
+      <p style="margin-top:14px">Then send Muse this message to set up its routines:</p>
+      <div class="codebox" id="conRoutine"></div>
+      <button class="btn sm" onclick="copyText($('conRoutine').textContent)">Copy routines</button>
       <div id="conKeys"></div>
     </div>
     <div class="mact"><div class="sp"></div><button class="btn primary" onclick="closeConnect()">Done</button></div>
