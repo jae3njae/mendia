@@ -83,3 +83,11 @@ $$;
 
 revoke all on function public.client_key(uuid, text), public.set_ref_type(uuid, text), public.drop_ref(uuid) from public, anon;
 grant execute on function public.client_key(uuid, text), public.set_ref_type(uuid, text), public.drop_ref(uuid) to authenticated;
+
+-- ---------- the numbers Muse can really read. A missing number stays empty, never zero ----------
+-- Viewers is Instagram's own estimate of accounts that saw something at least once. It is not the same as reach.
+alter table public.hub_insights add column if not exists viewers bigint;
+alter table public.hub_insights add column if not exists profile_visits bigint;
+alter table public.hub_insights add column if not exists watch_seconds bigint;       -- videos only
+alter table public.hub_insights add column if not exists avg_watch_seconds numeric;  -- videos only
+alter table public.hub_insights add column if not exists period_days integer;        -- what account totals cover, such as the last 30 days

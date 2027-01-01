@@ -89,7 +89,7 @@ function renderSidebar(){
   }else if(pg==='messaging'){
     const inKind=hub.messages.filter(m=>!hub.msgKind||m.kind===hub.msgKind),inStat=hub.messages.filter(m=>m.status===hub.msgStatus);
     h+='<h2>Messaging</h2>'+[['new','Needs a reply','inbox'],['sending','Waiting to send','go'],['replied','Replied','done'],['done','No reply needed','archive']].map(([v,t,i])=>row(i,t,inKind.filter(m=>m.status===v).length,!hub.showList&&hub.msgStatus===v,()=>{hub.showList=false;hub.msgStatus=v;renderMessages();renderSidebar();})).join('');
-    if(!hub.showList)h+='<h3>Type</h3>'+[['','Everything','posts'],['dm','DMs','chat'],['comment','Comments','idea']].map(([v,t,i])=>row(v==='comment'?'edit':i,t,inStat.filter(m=>!v||m.kind===v).length,hub.msgKind===v,()=>{hub.msgKind=v;renderMessages();renderSidebar();})).join('');
+    if(!hub.showList&&hub.messages.some(m=>m.kind==='dm'))h+='<h3>Type</h3>'+[['','Everything','posts'],['dm','DMs','chat'],['comment','Comments','idea']].map(([v,t,i])=>row(v==='comment'?'edit':i,t,inStat.filter(m=>!v||m.kind===v).length,hub.msgKind===v,()=>{hub.msgKind=v;renderMessages();renderSidebar();})).join('');
     h+='<h3>Brief</h3>'+row('user','Email list',hub.subs.filter(s=>s.active).length,hub.showList,()=>{hub.showList=true;renderMessages();renderSidebar();});
   }else if(pg==='insights'){
     h+='<h2>Accounts</h2>'+[...new Set(hub.insights.map(r=>r.account))].sort().map(a=>row('user',a,null,hub.insAcct===a,()=>{hub.insAcct=a;renderInsights();renderSidebar();})).join('');
@@ -152,7 +152,7 @@ function renderHome(){
   const days=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);return {d,k:fmtKey(d)};});
   const when=k=>k===today?'Today':k===days[1].k?'Tomorrow':dayName(k);
   tb('t-next').innerHTML=(up.length?`<div class="bigdate">${when(up[0].date)}</div><div class="lines">${up.slice(0,3).map(p=>line(p.title,when(p.date),`data-post="${p.id}"`,p.media&&p.media.length?`<span class="th cover">${coverHTML(p,false)}</span>`:'')).join('')}</div>`
-      :'<div class="bigdate">Nothing planned</div><p class="muted">Drag a post onto a day to schedule it.</p>')
+      :'<div class="bigdate">Nothing planned</div><p class="muted">'+(matchMedia('(pointer:coarse)').matches?'Open a post and pick a date to schedule it.':'Drag a post onto a day to schedule it.')+'</p>')
     +(late?`<p class="muted">${plural(late,'scheduled post')} passed ${late===1?'its':'their'} date. Mark ${late===1?'it':'them'} posted or pick a new day.</p>`:'')
     +`<div class="week">${days.map(({d,k})=>{const n=posts.filter(p=>p.date===k).length;return `<div class="${n?'has':''}" aria-label="${escA(dayName(k))}, ${plural(n,'post')}">${d.toLocaleDateString([],{weekday:'narrow'})}<b>${d.getDate()}</b></div>`;}).join('')}</div>`;
 
@@ -167,7 +167,7 @@ function renderHome(){
   tb('t-film').innerHTML=!ready?quiet(off):film.length?`<div class="lines">${film.slice(0,4).map(i=>line(i.title,i.status==='idea'?'':STATUS_NAME[i.status],`data-idea="${i.id}"`)).join('')}</div>`:quiet('No open ideas yet.');
 
   const wait=hub.messages.filter(m=>m.status==='new'),dm=wait.filter(m=>m.kind==='dm').length;
-  tb('t-msg').innerHTML=!ready?quiet(off):!hub.messages.length?quiet('No messages yet.'):`<div class="big">${wait.length}</div><div class="foot muted">${wait.length?`waiting for a reply: ${plural(dm,'DM')}, ${plural(wait.length-dm,'comment')}`:'You are caught up.'}</div>`;
+  tb('t-msg').innerHTML=!ready?quiet(off):!hub.messages.length?quiet('No messages yet.'):`<div class="big">${wait.length}</div><div class="foot muted">${wait.length?`waiting for a reply: ${dm?plural(dm,'DM')+', ':''}${plural(wait.length-dm,'comment')}`:museLate()?'No messages waiting.':'You are caught up.'}${museLate()?'<br>'+escH(museLate()):''}</div>`;
 
   const acct=hub.insAcct||[...new Set(hub.insights.map(r=>r.account))].sort()[0];
   const fol=hub.insights.filter(r=>r.scope==='account'&&r.account===acct&&r.followers!=null).sort((a,b)=>a.captured_on<b.captured_on?-1:1);

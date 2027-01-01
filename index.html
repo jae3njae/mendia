@@ -54,7 +54,7 @@
   </section>
 
   <section class="page" id="page-insights">
-    <div class="pagehead"><h1>Insights</h1><div class="ann" id="insAnn"></div></div>
+    <div class="pagehead"><h1>Insights</h1><div class="ann" id="insAnn"></div><div class="sp"></div><button class="btn hubonly" id="insAdd" onclick="openNumbers()">Add numbers</button></div>
     <div class="inv-scroll" id="insBody"></div>
   </section>
 
@@ -278,7 +278,7 @@
 <div class="overlay" id="conOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conTitle">
     <div class="mhead" style="margin-bottom:10px"><h2 id="conTitle">Connect Claude and Muse</h2></div>
-    <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything here or publish posts. Muse only sends the replies you approve with Send reply.</p>
+    <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything here or publish posts. Muse only posts the comment replies you write here, and asks you to approve each one in Muse.</p>
     <div class="con-sec"><h3>Claude</h3>
       <ol><li>In Claude, open Settings, then Connectors, then Add custom connector.</li><li>Name it Mendia and paste this address:</li></ol>
       <div class="codebox" id="conUrl"></div>
@@ -291,8 +291,8 @@
       <button class="btn sm" onclick="copyText($('conMuse').textContent)">Copy message</button>
       <button class="btn sm" onclick="newKey()">Make a key</button>
       <div class="codebox" id="conNew" style="display:none"></div>
-      <p style="margin-top:8px">Give Muse the key only in its secure prompt, not in the chat.</p>
-      <p style="margin-top:14px">Then send Muse this message to set up its routines:</p>
+      <p style="margin-top:8px">Muse opens its own secure page for the key. Paste it there, never in the chat.</p>
+      <p style="margin-top:14px">When Muse says both tests worked, send this message to set up its routines:</p>
       <div class="codebox" id="conRoutine"></div>
       <button class="btn sm" onclick="copyText($('conRoutine').textContent)">Copy routines</button>
       <div id="conKeys"></div>
@@ -1521,7 +1521,7 @@ async function sendChanges(){
     if(error&&['22023','42501'].includes(error.code)){      // it will never be accepted, so go back to the saved version
       const back=await supabaseC.rpc('load_space',{ws});
       if(ws===wsId&&back.data){clearTimeout(saveTimer);saveTimer=null;takeIn(back.data,snapshot());setSync('SYNCED');fb('error');toast('That change could not be saved, so it was undone.');return true;}
-      if(ws===wsId&&!back.error){toast('You no longer have access to this space.');clearSpace();enter();return false;}
+      if(ws===wsId&&!back.error){fb('error');toast('You no longer have access to this space.');clearSpace();enter();return false;}
     }
     setSync('SYNC ERROR — RETRYING');
     if(!saveTimer)saveTimer=setTimeout(saveWorkspace,4000);

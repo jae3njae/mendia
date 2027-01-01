@@ -50,7 +50,7 @@ const fb=FB.play;
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button,summary,a.btn');
   if(!b||b.disabled||b.dataset.fb==='off')return;
-  if(b.closest('.rail,.side,.seg,.swrow'))fb('selection');else fb('light');
+  if(b.closest('.rail,.side,.seg,.swrow,.topmenu,.vgrid,.cgrid'))fb('selection');else fb('light');
 },true);
 document.addEventListener('change',e=>{if(e.isTrusted&&e.target.matches('select,input[type=checkbox],input[type=date]'))fb('selection');},true);
 /* drag and drop: lift, a tick for each new target, snap on drop */

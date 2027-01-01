@@ -143,11 +143,11 @@ const cleanUrl=()=>{try{history.replaceState({},'',location.pathname+location.ha
 async function acceptInvite(){
   const {data,error}=await supabaseC.rpc('accept_invite',{token:pendingInvite});
   pendingInvite=null;inviteName='';cleanUrl();
-  if(error||!data){if(error)console.error(error);toast('That invite has expired or was already used. Ask for a new link.');return null;}
+  if(error||!data){if(error)console.error(error);fb('error');toast('That invite has expired or was already used. Ask for a new link.');return null;}
   return data;
 }
 function openJoin(){
-  if(!inviteName){pendingInvite=null;cleanUrl();toast('That invite has expired or was already used. Ask for a new link.');enter();return;}
+  if(!inviteName){pendingInvite=null;cleanUrl();fb('error');toast('That invite has expired or was already used. Ask for a new link.');enter();return;}
   gate(`<h1 id="gateTitle">Join ${escH(inviteName)}?</h1><p class="muted">You're logged in as ${escH(authUser.email)}.</p><button class="btn primary wide" id="gJoin">Join as ${escH(authUser.email)}</button><div class="glinks"><button id="gOther">Use another account</button><button id="gSkip">Not now</button></div>`);
   $('gJoin').addEventListener('click',async()=>{$('gJoin').disabled=true;enter(await acceptInvite());});
   $('gOther').addEventListener('click',()=>supabaseC.auth.signOut());
@@ -158,7 +158,7 @@ async function enter(want){
   let last=null;try{last=localStorage.getItem('mendia_space');}catch(e){}
   const has=id=>id&&wsList.some(w=>w.id===id)?id:null;
   let id=has(want)||has(last)||(wsList.find(w=>w.role==='owner'&&w.kind==='own')||wsList[0]||{}).id;
-  if(!id){id=await createSpace('My space','own');if(!id){setSync('SYNC ERROR');toast('Could not set up your space. Reload to try again.');return;}}
+  if(!id){id=await createSpace('My space','own');if(!id){setSync('SYNC ERROR');fb('error');toast('Could not set up your space. Reload to try again.');return;}}
   // With clients, start from the overview. A link to one space goes straight there.
   const top=!has(want)&&hasClients()&&currentPage==='home';
   if(!await selectWorkspace(id))return;
@@ -178,7 +178,7 @@ async function createSpace(name,kind){
 }
 async function selectWorkspace(id){
   if(!wsList.some(w=>w.id===id))return false;
-  if(wsId&&wsId!==id&&!await flushSave()){toast('Your last change has not saved yet. Try again in a moment.');return false;}
+  if(wsId&&wsId!==id&&!await flushSave()){fb('error'),toast('Your last change has not saved yet. Try again in a moment.');return false;}
   const keep=currentPage;
   clearSpace();const req=spaceReq;setSync('LOADING…');
   const {data,error}=await supabaseC.rpc('load_space',{ws:id});
@@ -246,7 +246,7 @@ async function openSpaceHome(id,then){
 async function loadOverview(){
   if(!supabaseC||!authUser)return;
   renderOverview();const req=++overReq,who=authUser&&authUser.id;
-  if(!await flushSave())toast('Your last change has not saved yet.');
+  if(!await flushSave())fb('error'),toast('Your last change has not saved yet.');
   const {data,error}=await supabaseC.rpc('spaces_overview',{today:fmtKey(new Date())});
   if(req!==overReq||!authUser||authUser.id!==who)return;
   if(error){console.error(error);if(!over){$('page-clients').innerHTML='<div class="hub-empty"><b>Could not load your clients</b><p>Check your connection.</p><button class="btn" onclick="loadOverview()">Try again</button></div>';}else toast('Could not refresh your clients.');return;}
@@ -284,7 +284,7 @@ function openAddClient(){
     e.preventDefault();const n=$('acName').value.trim();
     if(!n){fb('error');FB.move($('acName'),'nudge');return;}
     $('acGo').disabled=true;
-    if(!await flushSave()){$('acGo').disabled=false;toast('Your last change has not saved yet. Try again in a moment.');return;}
+    if(!await flushSave()){$('acGo').disabled=false;fb('error'),toast('Your last change has not saved yet. Try again in a moment.');return;}
     const id=await createSpace(n,'client');
     if(!id){$('acGo').disabled=false;fb('error');toast('That did not save. Try again.');return;}
     closePanel();fb('success');if(await selectWorkspace(id))openSetup();
@@ -404,7 +404,7 @@ function wireRefs(){
   };
   $('rFile').addEventListener('change',e=>{
     const all=[...e.target.files].filter(f=>f.type.startsWith('image/')),ok=all.filter(f=>f.size<=20*1048576).slice(0,20-refFiles.length);
-    if(ok.length<e.target.files.length)toast('Some files were left out. Add up to 20 pictures, each under 20 MB.');
+    if(ok.length<e.target.files.length)fb('warning'),toast('Some files were left out. Add up to 20 pictures, each under 20 MB.');
     ok.forEach(f=>refFiles.push({file:f,src:URL.createObjectURL(f)}));e.target.value='';draw();
   });
   draw();
