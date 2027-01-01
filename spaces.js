@@ -34,7 +34,7 @@ function openAuth(mode){
       <div class="field"><label class="lab" for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" value="${escA(email)}"></div>
       <div class="field"><label class="lab" for="gPass">Password</label><div class="pw"><input id="gPass" type="password" autocomplete="${up?'new-password':'current-password'}"><button type="button" id="gShow" aria-pressed="false">Show</button></div>${up?`<span class="muted">At least ${minPass} characters</span>`:''}</div>
       <div class="gmsg" id="gMsg" role="alert"></div>
-      <button class="btn primary wide" id="gGo">${up?'Create account':'Log in'}</button>
+      <button class="btn primary wide" id="gGo">${up?'Create account':'Log in'}</button>${up?'<p class="muted agree">By creating an account, you agree to the <a href="terms.html" target="_blank" rel="noopener">terms</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>':''}
     </form>
     <div class="glinks"><button id="gSwap">${up?'I already have an account':'Create an account'}</button>${up?'':'<button id="gForgot">Forgot password?</button>'}${inv?'':'<button id="gTry">Look around first</button>'}</div>`);
   $('gShow').addEventListener('click',()=>{const p=$('gPass'),s=p.type==='password';p.type=s?'text':'password';$('gShow').textContent=s?'Hide':'Show';$('gShow').setAttribute('aria-pressed',s);});
@@ -52,12 +52,13 @@ async function doAuth(e){
   if(!password){gateMsg('Enter your password.');$('gPass').focus();return;}
   const b=$('gGo');b.disabled=true;gateMsg('');
   try{
-    const {data,error}=up?await supabaseC.auth.signUp({email,password,options:{emailRedirectTo:homeUrl()+(pendingInvite?'?invite='+encodeURIComponent(pendingInvite):'')}}):await supabaseC.auth.signInWithPassword({email,password});
+    const {data,error}=up?await supabaseC.auth.signUp({email,password,options:{data:{terms:TERMS},emailRedirectTo:homeUrl()+(pendingInvite?'?invite='+encodeURIComponent(pendingInvite):'')}}):await supabaseC.auth.signInWithPassword({email,password});
     if(error)throw error;
     if(up&&!data.session){gateMode='in';openAuth('in');$('gEmail').value=email;gateMsg('Almost done. Open the link we emailed you, then log in.',true);return;}
     fb('success');               // onAuthStateChange takes it from here
   }catch(err){b.disabled=false;gateMsg(authError(err));}
 }
+const TERMS='2027-01-01';         // the date on terms.html, saved with each new account
 const homeUrl=()=>location.origin+location.pathname;
 function openReset(email){
   gate(`<h1 id="gateTitle">Reset your password</h1><p class="muted">We'll email you a link to choose a new one.</p>
@@ -164,10 +165,13 @@ async function enter(want){
   if(!await selectWorkspace(id))return;
   if(!space().onboarded)openSetup();else if(top)go('clients');
 }
+let canManage=false;               // only managers can add clients; the database checks this too
 async function refreshWsList(){
   const {data,error}=await supabaseC.rpc('my_spaces');
   if(error){console.error(error);return false;}
-  wsList=data;return true;
+  wsList=data;
+  const m=await supabaseC.rpc('can_manage');canManage=!m.error&&m.data===true;
+  return true;
 }
 async function createSpace(name,kind){
   // Work made while looking around is kept in a brand new account's own space, never in a client's.
@@ -197,6 +201,7 @@ async function selectWorkspace(id){
 }
 function updateAuthUI(){
   $('authBtn').textContent=authUser?'Log out':'Log in';
+  $('delRow').hidden=!authUser;
   $('setWho').textContent=authUser?authUser.email:'Not logged in, so nothing is saved';
 }
 $('authBtn').addEventListener('click',async()=>{
@@ -217,14 +222,14 @@ function updateSpaceUI(){
   b.disabled=!s;
   const h=$('homeSpace');if(h){h.hidden=!s||(isClient()&&wsList.length<2);h.firstElementChild.textContent=s?s.name:'';}
   const own=s&&s.role==='owner';
-  $('spaceRow').hidden=!own;$('inviteRow').hidden=!(own&&s.kind==='client');$('shareRow').style.display=own&&s.kind==='own'?'':'none';
+  $('spaceRow').hidden=!own;$('setAdd').hidden=!canManage;$('inviteRow').hidden=!(own&&s.kind==='client');$('shareRow').style.display=own&&s.kind==='own'?'':'none';
   document.querySelector('#page-ideas .btn.primary').classList.toggle('hubonly',true);
   if(own)$('spaceName').textContent=s.name+(s.kind==='client'?', client space':'');
 }
 function spaceMenu(btn){
   const m=$('wsMenu');if(m.classList.contains('on')){m.classList.remove('on');return;}
   const row=w=>`<button data-id="${w.id}"${w.id===wsId?' aria-current="true"':''}><span class="sinit">${escH(initial(w.name))}</span><span class="t">${escH(w.name)}</span>${w.id===wsId?'<span class="r">Open</span>':w.role==='owner'?'':'<span class="r">Shared</span>'}</button>`;
-  const canAdd=wsList.some(w=>w.role==='owner')||!wsList.length;
+  const canAdd=canManage;
   m.innerHTML=(hasClients()?`<button data-over>${icon('user')}<span class="t">All clients</span></button>`:'')+wsList.map(row).join('')+(canAdd?`<button data-add>${icon('plus')}<span class="t">Add a client</span></button>`:'');
   m.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',async()=>{m.classList.remove('on');openSpaceHome(b.dataset.id);}));
   if(canAdd)m.querySelector('[data-add]').addEventListener('click',()=>{m.classList.remove('on');openAddClient();});
@@ -277,6 +282,7 @@ function panel(title,html){$('spaceBody').innerHTML=`<h2 id="spaceTitle" style="
 function closePanel(){$('spaceOverlay').classList.remove('on');$('spaceBody').innerHTML='';}
 $('spaceOverlay').addEventListener('click',e=>{if(e.target.id==='spaceOverlay')closePanel();});
 function openAddClient(){
+  if(!canManage)return;
   panel('Add a client',`<p class="muted" style="margin-bottom:14px">They get a separate space. Their posts, messages and email list never mix with yours or another client's.</p>
     <form id="acForm"><div class="field"><label class="lab" for="acName">Client or brand name</label><input id="acName" maxlength="60" autocomplete="off"></div><div class="mact"><div class="sp"></div><button class="btn" type="button" onclick="closePanel()">Cancel</button><button class="btn primary" id="acGo">Create space</button></div></form>`);
   $('acName').focus();
@@ -316,6 +322,30 @@ function openSpace(){
     });
   });
 }
+function openDeleteAccount(){
+  if(!authUser)return;closeSettings();
+  const clients=wsList.filter(w=>w.role==='owner'&&w.kind==='client'),mine=wsList.filter(w=>w.role==='owner'),shared=wsList.filter(w=>w.role!=='owner');
+  if(clients.length){panel('Delete your account',`<p>You still have ${clients.length===1?'a client space':clients.length+' client spaces'}: ${clients.map(w=>'<b>'+escH(w.name)+'</b>').join(', ')}. Delete ${clients.length===1?'it':'them'} first, so a client's work is never lost by accident.</p><p class="muted" style="margin-top:8px">Open the space, then choose Settings, Space, Edit.</p><div class="mact"><div class="sp"></div><button class="btn primary" onclick="closePanel()">OK</button></div>`);return;}
+  panel('Delete your account?',`<ul class="dlist">${mine.length?'<li>Your posts, ideas, references, messages, insights, email list and uploads are deleted.</li>':''}${shared.length?`<li>You lose access to ${shared.map(w=>'<b>'+escH(w.name)+'</b>').join(', ')}, and the references you added are deleted.</li><li>Posts there stay with the person who manages your account.</li>`:''}<li>This can't be undone.</li></ul>
+    <form id="daForm"><div class="field"><label class="lab" for="daPass">Enter your password to confirm</label><input id="daPass" type="password" autocomplete="current-password"></div><div class="gmsg" id="daMsg" role="alert"></div><div class="mact"><div class="sp"></div><button class="btn" type="button" id="daKeep" onclick="closePanel()">Keep account</button><button class="btn danger" id="daGo">Delete account</button></div></form>`);
+  const bad=t=>{$('daMsg').textContent=t;fb('error');FB.move($('daPass'),'nudge');};
+  $('daForm').addEventListener('submit',async e=>{
+    e.preventDefault();const password=$('daPass').value;if(!password){bad('Enter your password.');return;}
+    $('daGo').disabled=$('daKeep').disabled=true;$('daMsg').textContent='';
+    let err='Could not reach Mendia. Check your connection.';
+    try{
+      const {data}=await supabaseC.auth.getSession();
+      const r=await fetch(connectorUrl()+'/account/delete',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session.access_token},body:JSON.stringify({password})});
+      const b=await r.json();err=r.ok&&b.ok?'':b.error||'That did not finish. Try again.';
+    }catch(x){console.error(x);}
+    if(err){if($('daGo')){$('daGo').disabled=$('daKeep').disabled=false;bad(err);}return;}
+    clearTimeout(saveTimer);saveTimer=null;
+    for(const k of ['mendia_space','mendia_ig'])try{localStorage.removeItem(k);}catch(x){}
+    fb('warning');closePanel();
+    await supabaseC.auth.signOut({scope:'local'});
+    toast('Your account was deleted.');
+  });
+}
 async function openInvite(){
   const s=space();if(!s)return;closeSettings();
   panel('Invite '+s.name,`<p class="muted" style="margin-bottom:14px">Your client gets their own login. They can add and edit posts, follow progress, see insights and share references. They can't delete posts or see your ideas, the board, messages, the email list, other clients, or a post you hide from them.</p>
@@ -349,7 +379,7 @@ function drawSetup(){
   const first=isClient()||s.kind==='client'?1:0,total=3-first,who=isClient()?'your':s.kind==='client'?escH(s.name)+'\'s':'your';
   const head=(t,p)=>`<div class="steps" role="img" aria-label="Step ${step-first+1} of ${total}">${[...Array(total)].map((_,i)=>`<i class="${i<=step-first?'on':''}"></i>`).join('')}</div><h1 id="gateTitle">${t}</h1><p class="muted">${p}</p>`;
   const foot=(go,skip='Skip')=>`<div class="gmsg" id="gMsg" role="alert"></div><div class="mact">${step>first?'<button class="btn" type="button" id="sBack">Back</button>':''}<div class="sp"></div><button class="btn" type="button" id="sSkip">${skip}</button><button class="btn primary" id="sGo">${go}</button></div>`;
-  if(step===0)gate(head('Name your space','This is where your own accounts live. You can add a separate space for each client later.')+`<form id="gForm"><div class="field"><label class="lab" for="sName">Name</label><input id="sName" maxlength="60" value="${s.name==='My space'?'':escA(s.name)}" placeholder="Your name or studio"></div>${foot('Next')}</form>`);
+  if(step===0)gate(head('Name your space',(canManage?'This is where your own accounts live. You can add a separate space for each client later.':'This is where your posts, ideas and numbers live.'))+`<form id="gForm"><div class="field"><label class="lab" for="sName">Name</label><input id="sName" maxlength="60" value="${s.name==='My space'?'':escA(s.name)}" placeholder="Your name or studio"></div>${foot('Next')}</form>`);
   if(step===1){
     gate(head(`Connect ${who} Instagram`,'Add the username and Mendia shows the live profile. Nobody needs to share a password.')+`<form id="gForm"><div class="field"><label class="lab" for="sIg">Instagram username</label><input id="sIg" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@username" value="${escA((s.instagram||[]).map(h=>'@'+h).join(', '))}"><span class="muted">Up to 3, separated by commas. The account must be public.</span></div>
       <div class="igbox mini-ig" id="sPrev"></div>${accessHelp(s)}${foot('Next')}</form>`);

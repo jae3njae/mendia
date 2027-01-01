@@ -26,6 +26,7 @@ Vanilla HTML/CSS/JS, no build step. Persistence and auth via [Supabase](https://
 > The anon key is safe to commit — it's designed to be public. Row-level security means each account can only ever read/write its own workspace and its own media folder.
 
 5. For Ideas, Messaging and Insights, run [`schema-v2.sql`](schema-v2.sql), [`schema-v3.sql`](schema-v3.sql), [`schema-v4.sql`](schema-v4.sql) and [`schema-v5.sql`](schema-v5.sql) the same way, in that order. v4 adds client spaces, invites and merged saving.
+- `schema-v6.sql`: who can take on clients (add yourself to `managers`), and account deletion. The terms and privacy pages are `terms.html` and `privacy.html`; if the product name changes, change it there too.
 6. Before inviting clients: set up your own email sender in **Authentication → Emails → SMTP** (Supabase's built-in one only emails your own team, so password resets would not reach clients), add this site's address under **URL Configuration**, and turn on leaked password protection.
 
 **2. Run locally**

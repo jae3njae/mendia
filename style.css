@@ -507,3 +507,7 @@ body.ro .chip,body.ro .pcard,body.ro .mini{cursor:default}
 .tab .n:empty{display:none}
 .gcard h1:not(:has(+.muted)){margin-bottom:20px}
 @media(max-width:760px){.hrow:has(.when){grid-template-columns:minmax(0,1fr) auto}.hrow:has(.when)>div:first-child{grid-column:1/-1}.hrow:has(.when) .acts{justify-content:flex-start}}
+a.btn{text-decoration:none}
+.agree{margin-top:12px}.agree a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.dlist{padding-left:18px;margin:0 0 16px;display:grid;gap:6px}
+#setAdd[hidden]{display:none}

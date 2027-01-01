@@ -519,6 +519,44 @@ const MAX_REFS = 3000;
 
 // Mendia's own page calls this to bring in, or check again, a Pinterest board or Google Drive folder.
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
+// Deletes the login of the person asking, after checking their password again. Their own spaces go with it.
+// A manager has to delete client spaces first, so a client's work is never lost by accident.
+async function deleteAccount(req: Request) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const out = (b: unknown, status = 200) => json(b, status, CORS);
+  if (req.method !== "POST") return out({ error: "method not allowed" }, 405);
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: who } = await db.auth.getUser(token);
+  if (!who?.user?.email) return out({ error: "Log in again." }, 401);
+  const claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  if (claims.client_id) return out({ error: "not allowed" }, 403);        // only Mendia itself, not an app signed in for you
+  const b = z.object({ password: z.string().min(1).max(200) }).safeParse(await req.json().catch(() => null));
+  if (!b.success) return out({ error: "Enter your password." }, 400);
+  const uid = who.user.id;
+  // A separate client, so the sign-in never replaces the service key on the shared one.
+  const check = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: again, error: wrong } = await check.auth.signInWithPassword({ email: who.user.email, password: b.data.password });
+  if (wrong || again.user?.id !== uid) {
+    return wrong?.status === 429 ? out({ error: "Too many tries. Wait a few minutes and try again." }, 429) : out({ error: "That password isn't right." }, 403);
+  }
+  const { count, error } = await db.from("workspaces").select("id", { count: "exact", head: true }).eq("owner", uid).eq("kind", "client");
+  if (error) throw error;
+  if (count) return out({ error: "Delete your client spaces first. Open each one, then choose Settings, Space, Edit." }, 409);
+  // Login last: if a step fails, the person can still log in and try again.
+  for (let n = 0; n < 200; n++) {
+    const files = must(await db.rpc("account_files", { uid }).limit(100)) as string[];
+    if (!files.length) break;
+    const { data: gone, error: e } = await db.storage.from("media").remove(files);
+    if (e) throw e;
+    if (!gone?.length) throw new Error("files could not be removed");
+  }
+  const { error: e1 } = await db.rpc("forget_member", { uid });
+  if (e1) throw e1;
+  const { error: e2 } = await db.auth.admin.deleteUser(uid);
+  if (e2) throw e2;
+  return out({ ok: true });
+}
+
 async function references(req: Request) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const out = (b: unknown, status = 200) => json(b, status, CORS);
@@ -579,6 +617,9 @@ async function references(req: Request) {
 Deno.serve(async (req) => {
   if (new URL(req.url).pathname.endsWith("/references")) {
     try { return await references(req); } catch (e) { console.error(e); return json({ error: "Something went wrong. Try again." }, 500, CORS); }
+  }
+  if (new URL(req.url).pathname.endsWith("/account/delete")) {
+    try { return await deleteAccount(req); } catch (e) { console.error(e); return json({ error: "That did not finish. Try again." }, 500, CORS); }
   }
   if (new URL(req.url).pathname.endsWith("/.well-known/oauth-protected-resource")) {
     return json({ resource: RESOURCE, authorization_servers: [`${SUPABASE_URL}/auth/v1`], bearer_methods_supported: ["header"] });
