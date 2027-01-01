@@ -29,7 +29,7 @@ function openAuth(mode){
   const email=$('gEmail')?$('gEmail').value:'';
   gate(`${inv?`<p class="ginv">You're invited to <b>${escH(inviteName)}</b></p>`:''}
     <h1 id="gateTitle">${up?'Create your account':'Log in to Mendia'}</h1>
-    <p class="muted">${inv?'See what is planned for your Instagram and share what you like.':up?'Plan posts, save ideas and answer messages in one place.':'Good to see you again.'}</p>
+    ${inv?'<p class="muted">See what is planned for your Instagram and share what you like.</p>':''}
     <form id="gForm" novalidate>
       <div class="field"><label class="lab" for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" value="${escA(email)}"></div>
       <div class="field"><label class="lab" for="gPass">Password</label><div class="pw"><input id="gPass" type="password" autocomplete="${up?'new-password':'current-password'}"><button type="button" id="gShow" aria-pressed="false">Show</button></div>${up?`<span class="muted">At least ${minPass} characters</span>`:''}</div>

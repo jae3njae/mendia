@@ -74,11 +74,11 @@ function renderSidebar(){
   if(!show||(folderEdit&&document.activeElement===$('folderName')))return;
   const acts=[],row=(ic,label,n,on,act)=>`<button class="srow${on?' on':''}" data-i="${acts.push(act)-1}"${on?' aria-current="true"':''}>${icon(ic)}<span class="t">${escH(label)}</span>${n==null?'':`<span class="c">${n}</span>`}</button>`;
   let h='';
-  if(pg==='ideas'&&isClient()){h+='<h2>References</h2>'+row('save','Your references',hub.items.length,true,()=>{});}
+  if(pg==='ideas'&&isClient()){h+=row('save','Your references',hub.items.length,true,()=>{});}
   else if(pg==='ideas'){
     const k=(v)=>hub.items.filter(i=>i.kind===v&&i.status!=='archived').length;
     const set=kind=>()=>{hub.kind=kind;hub.cat='';hub.rt='';hub.shown=60;hub.status='open';renderIdeas();renderSidebar();};
-    h+='<h2>Ideas</h2>'+row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',k('trend'),hub.kind==='trend',set('trend'));
+    h+=row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',k('trend'),hub.kind==='trend',set('trend'));
     if(hub.kind==='idea'){
       h+='<h3>Status</h3>'+[['open','All open','posts'],['idea','Idea','dot'],['next','Up next','next'],['filming','Filming','film'],['editing','Editing','edit'],['posted','Posted','done'],['archived','Archived','archive']]
         .map(([v,t,i])=>row(i,t,v==='open'?openIdeas().length:hub.items.filter(x=>x.kind==='idea'&&x.status===v).length,hub.status===v,()=>{hub.status=v;renderIdeas();renderSidebar();})).join('');
@@ -88,13 +88,13 @@ function renderSidebar(){
     }
   }else if(pg==='messaging'){
     const inKind=hub.messages.filter(m=>!hub.msgKind||m.kind===hub.msgKind),inStat=hub.messages.filter(m=>m.status===hub.msgStatus);
-    h+='<h2>Messaging</h2>'+[['new','Needs a reply','inbox'],['sending','Waiting to send','go'],['replied','Replied','done'],['done','No reply needed','archive']].map(([v,t,i])=>row(i,t,inKind.filter(m=>m.status===v).length,!hub.showList&&hub.msgStatus===v,()=>{hub.showList=false;hub.msgStatus=v;renderMessages();renderSidebar();})).join('');
+    h+=[['new','Needs a reply','inbox'],['sending','Waiting to send','go'],['replied','Replied','done'],['done','No reply needed','archive']].map(([v,t,i])=>row(i,t,inKind.filter(m=>m.status===v).length,!hub.showList&&hub.msgStatus===v,()=>{hub.showList=false;hub.msgStatus=v;renderMessages();renderSidebar();})).join('');
     if(!hub.showList&&hub.messages.some(m=>m.kind==='dm'))h+='<h3>Type</h3>'+[['','Everything','posts'],['dm','DMs','chat'],['comment','Comments','idea']].map(([v,t,i])=>row(v==='comment'?'edit':i,t,inStat.filter(m=>!v||m.kind===v).length,hub.msgKind===v,()=>{hub.msgKind=v;renderMessages();renderSidebar();})).join('');
     h+='<h3>Brief</h3>'+row('user','Email list',hub.subs.filter(s=>s.active).length,hub.showList,()=>{hub.showList=true;renderMessages();renderSidebar();});
   }else if(pg==='insights'){
-    h+='<h2>Accounts</h2>'+[...new Set(hub.insights.map(r=>r.account))].sort().map(a=>row('user',a,null,hub.insAcct===a,()=>{hub.insAcct=a;renderInsights();renderSidebar();})).join('');
+    h+=[...new Set(hub.insights.map(r=>r.account))].sort().map(a=>row('user',a,null,hub.insAcct===a,()=>{hub.insAcct=a;renderInsights();renderSidebar();})).join('');
   }else{
-    h+='<h2>Posts</h2>'+[['all','All posts','posts'],['draft','Draft','dot'],['scheduled','Scheduled','half'],['posted','Posted','done']].map(([v,t,i])=>row(i,t,posts.filter(p=>v==='all'||p.status===v).length,invFilter===v,()=>{invFilter=v;if(v==='all')activeFolder='all';renderInventory();renderSidebar();})).join('');
+    h+=[['all','All posts','posts'],['draft','Draft','dot'],['scheduled','Scheduled','half'],['posted','Posted','done']].map(([v,t,i])=>row(i,t,posts.filter(p=>v==='all'||p.status===v).length,invFilter===v,()=>{invFilter=v;if(v==='all')activeFolder='all';renderInventory();renderSidebar();})).join('');
   }
   if((pg==='inventory'||pg==='ideas')&&!isClient()){
     const count=f=>pg==='inventory'?posts.filter(p=>(p.folder||'')===f).length:hub.items.filter(i=>i.kind===hub.kind&&(i.folder||'')===f&&(hub.kind==='idea'?!['archived','posted'].includes(i.status):i.status!=='archived')).length;
@@ -144,7 +144,7 @@ function renderHome(){
   const now=new Date(),today=fmtKey(now),tb=c=>document.querySelector('#page-home .'+c+' .tb'),ready=hub.state==='ready';
   $('homeDate').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   const line=(t,right,attr,pic)=>`<button class="up" ${attr}>${pic||''}<span class="t">${escH(t)}</span><span class="muted">${escH(right||'')}</span></button>`;
-  const quiet=t=>`<p class="muted">${t}</p>`;
+  const quiet=t=>`<p class="muted">${t}</p>`,none=(ic,t)=>`<div class="tnone" role="img" aria-label="${t}">${icon(ic)}</div>`;
   const off={loading:'Loading.',out:'Log in to see this.',setup:'One database step is left.',ro:'Only the owner can see this.',error:'Could not load. Check your connection.'}[hub.state];
 
   const up=posts.filter(p=>p.date&&p.date>=today&&p.status!=='posted').sort((a,b)=>a.date<b.date?-1:1);
@@ -152,33 +152,34 @@ function renderHome(){
   const days=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);return {d,k:fmtKey(d)};});
   const when=k=>k===today?'Today':k===days[1].k?'Tomorrow':dayName(k);
   tb('t-next').innerHTML=(up.length?`<div class="bigdate">${when(up[0].date)}</div><div class="lines">${up.slice(0,3).map(p=>line(p.title,when(p.date),`data-post="${p.id}"`,p.media&&p.media.length?`<span class="th cover">${coverHTML(p,false)}</span>`:'')).join('')}</div>`
-      :'<div class="bigdate">Nothing planned</div><p class="muted">'+(matchMedia('(pointer:coarse)').matches?'Open a post and pick a date to schedule it.':'Drag a post onto a day to schedule it.')+'</p>')
-    +(late?`<p class="muted">${plural(late,'scheduled post')} passed ${late===1?'its':'their'} date. Mark ${late===1?'it':'them'} posted or pick a new day.</p>`:'')
-    +`<div class="week">${days.map(({d,k})=>{const n=posts.filter(p=>p.date===k).length;return `<div class="${n?'has':''}" aria-label="${escA(dayName(k))}, ${plural(n,'post')}">${d.toLocaleDateString([],{weekday:'narrow'})}<b>${d.getDate()}</b></div>`;}).join('')}</div>`;
+      :'')
+    +(late?`<button class="late" id="homeLate" aria-label="${plural(late,'scheduled post')} past ${late===1?'its':'their'} date. Show ${late===1?'it':'them'}.">${late} past ${late===1?'its':'their'} date</button>`:'')
+    +`<div class="week${up.length?'':' tall'}"${up.length?'':' role="group" aria-label="Nothing planned this week"'}>${days.map(({d,k})=>{const n=posts.filter(p=>p.date===k).length;return `<div class="${n?'has':''}" aria-label="${escA(dayName(k))}, ${plural(n,'post')}">${d.toLocaleDateString([],{weekday:'narrow'})}<b>${d.getDate()}</b></div>`;}).join('')}</div>`;
 
   const cnt=k=>posts.filter(p=>p.status===k).length;
   tb('t-prog').innerHTML=progress({posted:cnt('posted'),scheduled:cnt('scheduled'),draft:cnt('draft')});
 
   const saves=hub.items.filter(i=>i.kind==='save'&&i.status!=='archived');
-  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,i.creator?'@'+i.creator.replace(/^@/,''):i.category,`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div><div class="foot muted">${mixLine(saves)}</div>`:quiet(isClient()?'Add posts and pictures you like.':'Posts you save and references you add show up here.');
+  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,'',`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div>${isClient()||(space()&&space().kind==='client')?`<div class="foot muted">${mixLine(saves)}</div>`:''}`:none('save','Nothing saved yet');
 
   const rank={editing:0,filming:1,next:2,idea:3};
   const film=openIdeas().filter(i=>!postOf(i)).sort((a,b)=>rank[a.status]-rank[b.status]||(a.film_order??1e9)-(b.film_order??1e9));
-  tb('t-film').innerHTML=!ready?quiet(off):film.length?`<div class="lines">${film.slice(0,4).map(i=>line(i.title,i.status==='idea'?'':STATUS_NAME[i.status],`data-idea="${i.id}"`)).join('')}</div>`:quiet('No open ideas yet.');
+  tb('t-film').innerHTML=!ready?quiet(off):film.length?`<div class="lines">${film.slice(0,4).map(i=>line(i.title,['idea','next'].includes(i.status)?'':STATUS_NAME[i.status],`data-idea="${i.id}"`)).join('')}</div>`:none('film','No open ideas yet');
 
   const wait=hub.messages.filter(m=>m.status==='new'),dm=wait.filter(m=>m.kind==='dm').length;
-  tb('t-msg').innerHTML=!ready?quiet(off):!hub.messages.length?quiet('No messages yet.'):`<div class="big">${wait.length}</div><div class="foot muted">${wait.length?`waiting for a reply: ${dm?plural(dm,'DM')+', ':''}${plural(wait.length-dm,'comment')}`:museLate()?'No messages waiting.':'You are caught up.'}${museLate()?'<br>'+escH(museLate()):''}</div>`;
+  tb('t-msg').innerHTML=!ready?quiet(off):!hub.messages.length?(museLate()?quiet(escH(museLate())):none('chat','No messages yet')):`<div class="big">${wait.length}</div><div class="foot muted">${wait.length?'to answer':'waiting'}${museLate()?'<br>'+escH(museLate()):''}</div>`;
 
   const acct=hub.insAcct||[...new Set(hub.insights.map(r=>r.account))].sort()[0];
   const fol=hub.insights.filter(r=>r.scope==='account'&&r.account===acct&&r.followers!=null).sort((a,b)=>a.captured_on<b.captured_on?-1:1);
-  tb('t-ins').innerHTML=!ready?quiet(off):!fol.length?quiet('No numbers yet.'):`<div class="big">${num(fol[fol.length-1].followers)}</div><div class="muted">followers of ${escH(acct)}</div>${fol.length>1?spark(fol):''}`;
+  tb('t-ins').innerHTML=!ready?quiet(off):!fol.length?none('chart','No numbers yet'):`<div class="big">${num(fol[fol.length-1].followers)}</div><div class="muted">followers</div>${fol.length>1?spark(fol):''}`;
 
   const fs=allFolders();
-  tb('t-fold').innerHTML=fs.length?`<div class="lines">${fs.slice(0,4).map(f=>line(f,String(folderCount(f)),`data-f="${escA(f)}"`,icon('folder'))).join('')}</div>`:quiet('Make folders in Posts.');
+  tb('t-fold').innerHTML=fs.length?`<div class="lines">${fs.slice(0,4).map(f=>line(f,String(folderCount(f)),`data-f="${escA(f)}"`,icon('folder'))).join('')}</div>`:none('folder','No folders yet');
 
   const on=(a,fn)=>$('page-home').querySelectorAll(`[data-${a}]`).forEach(b=>b.addEventListener('click',()=>fn(b.dataset[a])));
   on('post',id=>openModal({mode:'edit',postId:+id}));on('idea',id=>openIdea(id));
   on('save',id=>{hub.kind='save';hub.cat='';go('ideas');renderIdeas();const r=document.querySelector(`.hrow[data-id="${id}"]`);if(r){r.scrollIntoView({block:'center'});FB.move(r,'settle');}});
+  if($('homeLate'))$('homeLate').addEventListener('click',()=>{go('inventory');activeFolder='all';invFilter='scheduled';renderInventory();renderSidebar();});
   on('f',f=>{go('inventory');activeFolder='all';pickFolder(f);});
   renderIg();
 }
@@ -194,7 +195,7 @@ function renderIg(){
   const hs=igHandles(),h=hs[igPick]||hs[0],key=hs.join()+'|'+h;
   if(key===igShown||currentPage!=='home')return;
   igShown=key;
-  $('igName').textContent=h?'@'+h:'Instagram';
+  $('igName').textContent=h&&hs.length<2?'@'+h:'Instagram';
   $('igLink').style.display=h?'':'none';if(h)$('igLink').href='https://www.instagram.com/'+h+'/';
   $('igSeg').style.display=hs.length>1?'':'none';
   $('igSeg').innerHTML=hs.map((x,i)=>`<button class="${x===h?'on':''}" data-i="${i}">${escH(x)}</button>`).join('');
@@ -230,7 +231,7 @@ setTheme(theme(),true);
 function drawSettings(){
   for(const k of ['touch','sound'])$('sw-'+k).setAttribute('aria-checked',FB.on[k]);
   $('sw-touch').disabled=!FB.canTouch;
-  $('d-touch').textContent=FB.canTouch?'Small taps when you pick up, drop, save or switch':'This device doesn\'t let websites use touch feedback';
+  $('d-touch').textContent=FB.canTouch?'':'This device doesn\'t let websites use touch feedback';
 }
 function openSettings(){drawSettings();$('igInput').disabled=RO&&!isClient();$('igInput').value=igHandles().map(h=>'@'+h).join(', ');$('setOverlay').classList.add('on');}
 function closeSettings(){

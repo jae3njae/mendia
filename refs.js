@@ -10,7 +10,7 @@ function varietyHTML(list){
   const tile=([k,v])=>{const pics=v.filter(i=>safeUrl(i.image)).slice(0,3);
     return `<button class="vtile${hub.rt===k?' on':''}" data-k="${escA(k)}" aria-pressed="${hub.rt===k}">${pics.length?`<span class="vpics">${pics.map(i=>`<i style="background-image:url('${bgUrl(i.image)}')"></i>`).join('')}</span>`:`<span class="vwords">${v.slice(0,3).map(i=>`<span>${escH(i.title)}</span>`).join('')}</span>`}<span class="t"><b>${k==='-'?'Not sorted':escH(k)}</b><span class="muted">${v.length}</span></span></button>`;};
   const top=topTopics(list);
-  return `<div class="variety">${m.length>1||un<list.length?`<div class="vgrid">${m.map(tile).join('')}</div>`:''}${top.length?`<p class="muted vtop">Most common topics: ${top.map(escH).join(', ')}</p>`:''}${list.some(i=>['client','muse'].includes(i.source)&&igPost(i.url))?'<p class="muted">Instagram doesn\'t always share every save with Muse, so a few may be missing. It doesn\'t share covers either. Press Preview to see one.</p>':''}
+  return `<div class="variety">${m.length>1||un<list.length?`<div class="vgrid">${m.map(tile).join('')}</div>`:''}${top.length&&(isClient()||space().kind==='client')?`<p class="muted vtop">Topics: ${top.map(escH).join(', ')}</p>`:''}
     ${src.length?`<div class="srcs">${src.map(s=>`<span class="srcchip${s.problem?' bad':''}"><a href="${escA(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.label||s.ref)}</a><span class="muted">${s.problem?escH(s.problem):(s.kind==='drive'?'Google Drive':'Pinterest')+', checked '+ago(s.checked_at)}</span><button data-src="${s.id}" aria-label="Stop following ${escA(s.label)}">×</button></span>`).join('')}</div>`:''}
     ${!isClient()&&list.some(i=>!i.edited&&!i.theme)?`<div class="sortbar"><span>${plural(list.filter(i=>!i.edited&&!i.theme).length,'reference')} for Claude to look at and sort</span><button class="btn sm" id="askClaude">Copy message for Claude</button></div>`:''}</div>`;
 }
@@ -20,7 +20,7 @@ const igPost=u=>{const m=(u||'').match(/instagram\.com\/(?:[^/?#]+\/)?(reel|reel
 function wireVariety(body){
   body.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',()=>{
     const row=b.closest('.hrow'),old=row.querySelector('.pv');
-    b.setAttribute('aria-expanded',!old);b.textContent=old?'Preview':'Hide';
+    b.setAttribute('aria-expanded',!old);b.title=old?'Preview':'Hide preview';b.setAttribute('aria-label',b.title);b.classList.toggle('on',!old);
     if(old){old.remove();return;}
     row.insertAdjacentHTML('beforeend',`<div class="pv"><iframe src="https://www.instagram.com/${b.dataset.pv}/embed/" title="Instagram post" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>`);
   }));

@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect to Mendia</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@125,400..600&family=Urbanist:ital,wght@0,400..700;1,400..600&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <script>try{const t=localStorage.getItem('mendia_theme');if(['classic','soft','navy'].includes(t))document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
   *{box-sizing:border-box;margin:0}
 :root{--bg:#F3EFE8;--ink:#45413B;--edge:#D8D1C5;--key:#736B60}:root[data-theme=classic]{--bg:#ECEDEF;--ink:#161618;--edge:#CFD1D5;--key:#161618}:root[data-theme=navy]{--bg:#EAEEF5;--ink:#16233D;--edge:#C8D1DF;--key:#1F3560}
-  body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 Urbanist,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
   main{background:#fff;border:1px solid var(--edge);border-radius:12px;box-shadow:0 8px 22px rgba(110,98,80,.12);padding:28px;max-width:460px;width:100%}
-  h1{font-size:21px;margin-bottom:12px;overflow-wrap:anywhere}
+  h1{font:500 20px "Mona Sans",sans-serif;font-stretch:125%;margin-bottom:12px;overflow-wrap:anywhere}
   p,ul{margin-bottom:14px}ul{padding-left:20px}
   label{display:block;font-weight:600;margin-bottom:12px}
   input{display:block;width:100%;font:inherit;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin-top:5px}
   .acts{display:flex;gap:10px;flex-wrap:wrap}
-  button{font:600 15px Inter,sans-serif;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);padding:11px 20px;cursor:pointer}
+  button{font:600 15px Urbanist,sans-serif;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);padding:11px 20px;cursor:pointer}
   button.k{background:var(--key);color:#fff}button:disabled{opacity:.5}
   :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   #err{color:#8E2F3F;min-height:1.5em}
