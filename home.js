@@ -74,7 +74,8 @@ function renderSidebar(){
   if(!show||(folderEdit&&document.activeElement===$('folderName')))return;
   const acts=[],row=(ic,label,n,on,act)=>`<button class="srow${on?' on':''}" data-i="${acts.push(act)-1}"${on?' aria-current="true"':''}>${icon(ic)}<span class="t">${escH(label)}</span>${n==null?'':`<span class="c">${n}</span>`}</button>`;
   let h='';
-  if(pg==='ideas'){
+  if(pg==='ideas'&&isClient()){h+='<h2>References</h2>'+row('save','Your references',hub.items.length,true,()=>{});}
+  else if(pg==='ideas'){
     const k=(v)=>hub.items.filter(i=>i.kind===v&&i.status!=='archived').length;
     const set=kind=>()=>{hub.kind=kind;hub.cat='';hub.status='open';renderIdeas();renderSidebar();};
     h+='<h2>Ideas</h2>'+row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',k('trend'),hub.kind==='trend',set('trend'));
@@ -95,7 +96,7 @@ function renderSidebar(){
   }else{
     h+='<h2>Posts</h2>'+[['all','All posts','posts'],['draft','Draft','dot'],['scheduled','Scheduled','half'],['posted','Posted','done']].map(([v,t,i])=>row(i,t,posts.filter(p=>v==='all'||p.status===v).length,invFilter===v,()=>{invFilter=v;if(v==='all')activeFolder='all';renderInventory();renderSidebar();})).join('');
   }
-  if(pg==='inventory'||pg==='ideas'){
+  if((pg==='inventory'||pg==='ideas')&&!isClient()){
     const count=f=>pg==='inventory'?posts.filter(p=>(p.folder||'')===f).length:hub.items.filter(i=>i.kind===hub.kind&&(i.folder||'')===f&&(hub.kind==='idea'?!['archived','posted'].includes(i.status):i.status!=='archived')).length;
     const input=v=>`<input id="folderName" maxlength="60" aria-label="Folder name" placeholder="Folder name" value="${escA(v||'')}">`;
     h+='<h3>Folders</h3>'+allFolders().map(f=>folderEdit&&folderEdit.name===f?input(f):`<div class="fwrap"><button class="srow${activeFolder===f?' on':''}" data-folder="${escA(f)}">${icon('folder')}<span class="t">${escH(f)}</span><span class="c">${count(f)}</span></button><button class="more" data-more="${escA(f)}" aria-label="Rename or remove ${escA(f)}">${icon('more')}</button></div>`).join('')
@@ -119,20 +120,23 @@ function renderSidebar(){
 let igPick=0,igShown='';
 const cleanHandle=h=>h.trim().replace(/^@+/,'').toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,30);
 function igHandles(){
+  const sp=space();if(sp)return sp.instagram||accounts().map(cleanHandle).slice(0,3);
   let v=null;try{v=localStorage.getItem('mendia_ig');}catch(e){}
   return (v!==null?v.split(','):accounts()).map(cleanHandle).filter(Boolean).slice(0,3);
 }
 function buildHome(){
   const tile=(cls,page,title,body)=>`<section class="tile ${cls}"><div class="hd"><button class="go" data-page="${page}">${title}</button><span class="arrow">${icon('go')}</span></div><div class="tb" style="display:flex;flex-direction:column;gap:10px;flex:1"></div>${body||''}</section>`;
-  $('page-home').innerHTML=`<div class="homehead"><h1 id="homeDate"></h1><div class="sp"></div><button class="btn hubonly" id="homeIdea">${icon('plus')}New idea</button><button class="btn primary mut" id="homePost">${icon('plus')}New post</button></div>
+  $('page-home').innerHTML=`<div class="homehead"><h1 id="homeDate"></h1><button class="btn sm" id="homeSpace" aria-label="Switch space" hidden><span></span><span aria-hidden="true">▾</span></button><div class="sp"></div><button class="btn refadd" id="homeRef">${icon('plus')}Add references</button><button class="btn hubonly" id="homeIdea">${icon('plus')}New idea</button><button class="btn primary mut" id="homePost">${icon('plus')}New post</button></div>
     <div class="bento">${tile('t-next dark','calendar','Next posts')}${tile('t-insp','ideas:save','Inspiration')}
     <section class="tile t-ig"><div class="hd"><b id="igName">Instagram</b><a class="arrow up" id="igLink" style="pointer-events:auto" target="_blank" rel="noopener noreferrer" aria-label="Open the profile on Instagram">${icon('go')}</a></div><div class="seg up" id="igSeg" style="align-self:flex-start"></div><div class="igbox" id="igBox"></div></section>
-    ${tile('t-film','ideas:idea','Film next')}${tile('t-msg','messaging','Messages')}${tile('t-ins','insights','Insights')}${tile('t-fold','inventory','Folders')}</div>`;
+    ${tile('t-prog','inventory','Progress')}${tile('t-film','ideas:idea','Film next')}${tile('t-msg','messaging','Messages')}${tile('t-ins','insights','Insights')}${tile('t-fold','inventory','Folders')}</div>`;
   $('page-home').querySelectorAll('.go').forEach(b=>b.addEventListener('click',()=>{
     const [p,k]=b.dataset.page.split(':');if(k){hub.kind=k;hub.status='open';hub.cat='';}
     go(p);if(k)renderIdeas();
   }));
+  $('homeSpace').addEventListener('click',e=>{e.stopPropagation();spaceMenu(e.currentTarget);});
   $('homeIdea').addEventListener('click',()=>openIdea());
+  $('homeRef').addEventListener('click',openRefs);updateSpaceUI();
   $('homePost').addEventListener('click',()=>openModal({mode:'inventory'}));
 }
 function renderHome(){
@@ -141,7 +145,7 @@ function renderHome(){
   $('homeDate').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   const line=(t,right,attr,pic)=>`<button class="up" ${attr}>${pic||''}<span class="t">${escH(t)}</span><span class="muted">${escH(right||'')}</span></button>`;
   const quiet=t=>`<p class="muted">${t}</p>`;
-  const off={out:'Log in to see this.',setup:'One database step is left.',ro:'Only the owner can see this.',error:'Could not load. Check your connection.'}[hub.state];
+  const off={loading:'Loading.',out:'Log in to see this.',setup:'One database step is left.',ro:'Only the owner can see this.',error:'Could not load. Check your connection.'}[hub.state];
 
   const up=posts.filter(p=>p.date&&p.date>=today&&p.status!=='posted').sort((a,b)=>a.date<b.date?-1:1);
   const late=posts.filter(p=>p.date&&p.date<today&&p.status==='scheduled').length;
@@ -152,8 +156,11 @@ function renderHome(){
     +(late?`<p class="muted">${plural(late,'scheduled post')} passed ${late===1?'its':'their'} date. Mark ${late===1?'it':'them'} posted or pick a new day.</p>`:'')
     +`<div class="week">${days.map(({d,k})=>{const n=posts.filter(p=>p.date===k).length;return `<div class="${n?'has':''}" aria-label="${escA(dayName(k))}, ${plural(n,'post')}">${d.toLocaleDateString([],{weekday:'narrow'})}<b>${d.getDate()}</b></div>`;}).join('')}</div>`;
 
+  const cnt=k=>posts.filter(p=>p.status===k).length;
+  tb('t-prog').innerHTML=progress({posted:cnt('posted'),scheduled:cnt('scheduled'),draft:cnt('draft')});
+
   const saves=hub.items.filter(i=>i.kind==='save'&&i.status!=='archived');
-  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,i.creator?'@'+i.creator.replace(/^@/,''):i.category,`data-save="${i.id}"`)).join('')}</div><div class="foot muted">${plural(saves.length,'save')}</div>`:quiet('Posts you save on Instagram will show up here.');
+  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,i.creator?'@'+i.creator.replace(/^@/,''):i.category,`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div><div class="foot muted">${plural(saves.length,'save')}</div>`:quiet(isClient()?'Add posts and pictures you like.':'Posts you save and references you add show up here.');
 
   const rank={editing:0,filming:1,next:2,idea:3};
   const film=openIdeas().filter(i=>!postOf(i)).sort((a,b)=>rank[a.status]-rank[b.status]||(a.film_order??1e9)-(b.film_order??1e9));
@@ -179,6 +186,7 @@ function spark(rows){
   const y=rows.map(r=>r.followers),lo=Math.min(...y),hi=Math.max(...y);
   return `<svg class="spark foot" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${y.map((v,i)=>(100*i/(y.length-1)).toFixed(1)+','+(37-34*(v-lo)/((hi-lo)||1)).toFixed(1)).join(' ')}"/></svg>`;
 }
+const igFrame=h=>`<div class="wait">If the profile doesn't appear here, make sure the account is public.</div><iframe src="https://www.instagram.com/${h}/embed/" title="Instagram profile of ${h}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`;
 /* Instagram's own profile embed: public accounts only. It is loaded once, not on every redraw. */
 function renderIg(){
   const hs=igHandles(),h=hs[igPick]||hs[0],key=hs.join()+'|'+h;
@@ -189,7 +197,7 @@ function renderIg(){
   $('igSeg').style.display=hs.length>1?'':'none';
   $('igSeg').innerHTML=hs.map((x,i)=>`<button class="${x===h?'on':''}" data-i="${i}">${escH(x)}</button>`).join('');
   $('igSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{igPick=+b.dataset.i;renderIg();}));
-  $('igBox').innerHTML=h?`<div class="wait">If your profile doesn't appear here, make sure the account is public, or open it with the arrow.</div><iframe src="https://www.instagram.com/${h}/embed/" title="Instagram profile of ${h}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`
+  $('igBox').innerHTML=h?igFrame(h)
     :'<div class="wait" style="z-index:1"><p style="margin-bottom:12px">Show your public profile here.</p><button class="btn" onclick="openSettings()">Add your account</button></div>';
 }
 
@@ -222,18 +230,23 @@ function drawSettings(){
   $('sw-touch').disabled=!FB.canTouch;
   $('d-touch').textContent=FB.canTouch?'Small taps when you pick up, drop, save or switch':'This device doesn\'t let websites use touch feedback';
 }
-function openSettings(){drawSettings();$('igInput').value=igHandles().map(h=>'@'+h).join(', ');$('setOverlay').classList.add('on');}
+function openSettings(){drawSettings();$('igInput').disabled=RO&&!isClient();$('igInput').value=igHandles().map(h=>'@'+h).join(', ');$('setOverlay').classList.add('on');}
 function closeSettings(){
   if(!$('setOverlay').classList.contains('on'))return;
   $('setOverlay').classList.remove('on');
   const hs=$('igInput').value.split(',').map(cleanHandle).filter(Boolean);
-  if(hs.join()!==igHandles().join()){try{localStorage.setItem('mendia_ig',hs.join());}catch(e){}igPick=0;}
+  if(hs.join()!==igHandles().join()){
+    igPick=0;
+    if(space())saveSpace({instagram:hs.slice(0,3)}).then(ok=>{if(!ok){fb('error');toast('Your Instagram accounts did not save. Try again.');}renderHome();});
+    else try{localStorage.setItem('mendia_ig',hs.join());}catch(e){}
+  }
   renderHome();
 }
 $('setOverlay').addEventListener('click',e=>{if(e.target.id==='setOverlay')closeSettings();});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  if($('setOverlay').classList.contains('on'))closeSettings();
+  if($('spaceOverlay').classList.contains('on'))closePanel();
+  else if($('setOverlay').classList.contains('on'))closeSettings();
   else if($('hubOverlay').classList.contains('on'))closeIdea();
   else if($('conOverlay').classList.contains('on'))closeConnect();
 });

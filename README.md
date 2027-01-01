@@ -25,7 +25,8 @@ Vanilla HTML/CSS/JS, no build step. Persistence and auth via [Supabase](https://
 
 > The anon key is safe to commit — it's designed to be public. Row-level security means each account can only ever read/write its own workspace and its own media folder.
 
-5. For Ideas, Messaging and Insights, run [`schema-v3.sql`](schema-v3.sql) the same way. It only adds new tables.
+5. For Ideas, Messaging and Insights, run [`schema-v2.sql`](schema-v2.sql), [`schema-v3.sql`](schema-v3.sql) and [`schema-v4.sql`](schema-v4.sql) the same way, in that order. v4 adds client spaces, invites and merged saving.
+6. Before inviting clients: set up your own email sender in **Authentication → Emails → SMTP** (Supabase's built-in one only emails your own team, so password resets would not reach clients), add this site's address under **URL Configuration**, and turn on leaked password protection.
 
 **2. Run locally**
 
@@ -64,14 +65,22 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 - With config set, a **Log in** button appears in Settings. Sign up / sign in with email + password.
 - On sign-in, your workspace loads (or is created on first use). Every change — posts, folders, calendar, the whole board — auto-saves about a second after you stop, with the status above the Settings button (Saving, then Saved).
 - Photos and videos you upload while signed in go to Supabase Storage and get permanent URLs; media added while signed **out** lives only for that browser session.
-- One workspace per account (latest-updated wins if multiple exist).
+- Only changed fields are sent, and `save_space()` merges them, so two people can edit a space at once. If both change the same field of the same post, the later save wins. Other people's changes show up within about 45 seconds.
+
+## Clients
+
+- Each client is a separate space. The **Clients** page shows all of them; pick one to view and edit it.
+- **Settings → Client access → Invite** makes a link that works once, for 14 days. The client creates a login, adds their Instagram username and shares references.
+- A client can add and edit posts, see progress and insights, and add references. They can't delete posts or see ideas, the board, folders, messages, the email list, posts marked "Hide this post from the client", or any other space. The database enforces this (`schema-v4.sql`).
+- Uploaded pictures can be opened by anyone who has the exact link. Deleting a space doesn't delete its uploaded files.
+- When you have several spaces, Claude has to name the space it works in. A Muse key works for one space only.
 
 ## Known limits / roadmap
 
 - Media uploaded before signing in isn't retroactively uploaded — re-attach it once signed in.
 - Free-tier storage caps apply to large videos.
 - Ideas, messages and insights are saved one row at a time in their own tables, so automatic pulls can't overwrite your workspace.
-- No realtime multi-device merge yet for posts and the board — last write wins.
+- The brainstorm board is saved as a whole, so the last save wins there.
 - Dragging needs a mouse or trackpad. On a phone, open a post and set its date and folder.
 - The Instagram tile uses Instagram's own profile embed, so it only works for public accounts.
 

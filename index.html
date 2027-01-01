@@ -18,7 +18,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15c-1.6-1.2-2.5-3-2.5-5a6 6 0 0 1 12 0c0 2-.9 3.800-2.500 5z"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></symbol><symbol id="i-posts" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-board" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="12" cy="18" r="2.500"/><path d="M8.500 7l7-.8M7 9.300l3.800 6.500M17 8.300l-3.800 7.500"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.500 7a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5l1 2.500h4l1-2.500h5"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.600"/></symbol><symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/></symbol><symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="M12 4.500a7.500 7.500 0 0 1 0 15z" fill="currentColor"/></symbol><symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="M8.700 12.200l2.300 2.300 4.300-4.700"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M7 5l10 7-10 7z"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="3.500" y="7" width="12" height="10" rx="2.500"/><path d="M15.500 11l5-3v8l-5-3"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M12 4l2.200 5.800L20 12l-5.800 2.200L12 20l-2.200-5.800L4 12l5.800-2.200z"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 5h16v4H4zM5.500 9v10h13V9M10 13h4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="3.500"/><path d="M5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500"/></symbol></svg>
 <div class="app">
   <nav class="rail" aria-label="Pages">
-    <div class="logo" aria-hidden="true">M</div>
+    <button class="logo" id="spaceBtn" disabled>M</button>
+    <button class="tab" data-page="clients" id="tabClients" aria-label="Clients" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tx">Clients</span></button>
     <button class="tab on" data-page="home" aria-label="Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="tx">Home</span></button>
     <button class="tab" data-page="ideas" aria-label="Ideas"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg><span class="tx">Ideas</span></button>
     <button class="tab" data-page="calendar" aria-label="Calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="tx">Calendar</span></button>
@@ -33,6 +34,7 @@
   <aside class="side" id="side" aria-label="Filters and folders" hidden></aside>
 <main class="stage">
 
+  <section class="page" id="page-clients"></section>
   <section class="page on" id="page-home"></section>
 
   <section class="page" id="page-ideas">
@@ -40,6 +42,7 @@
       <h1 id="ideaTitle">Ideas</h1><div class="ann" id="ideaAnn"></div><div class="sp"></div>
       <select class="hub-sel" id="ideaAcct" aria-label="Account"></select>
       <input class="hub-sel" id="ideaQ" type="search" placeholder="Search" aria-label="Search">
+      <button class="btn refadd" onclick="openRefs()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add references</button>
       <button class="btn primary hubonly" onclick="openIdea()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New idea</button>
     </div>
     <div class="inv-scroll" id="ideaBody"></div>
@@ -164,9 +167,10 @@
       </div>
     </div>
     <div class="field"><label class="lab" for="fDate">Post date</label><input id="fDate" type="date"></div>
-    <div class="field"><label class="lab" for="fFolder">Folder</label>
+    <div class="field" id="fFolderWrap"><label class="lab" for="fFolder">Folder</label>
       <select id="fFolder"></select>
     </div>
+    <label class="check" id="fPrivWrap" hidden><input type="checkbox" id="fPriv"> Hide this post from the client</label>
     <div class="field"><span class="lab" style="display:block;margin-bottom:7px">Color</span><div class="swrow" id="swRow"></div></div>
     <div class="mact">
       <button class="btn danger" id="mDelete" onclick="deleteFromModal()" style="display:none">Delete</button>
@@ -206,32 +210,9 @@
   </div>
 </div>
 <!-- ============ AUTH MODAL ============ -->
-<div class="overlay" id="authOverlay">
-  <div class="modal" style="width:400px" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="mhead"><h2 id="authTitle">Account</h2></div>
-    <div class="msub">Log in to save your work and see it on any device.</div>
-    <div class="barcode" style="margin-bottom:16px"></div>
-    <div class="field"><label class="lab" for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" placeholder="you@studio.com"></div>
-    <div class="field"><label class="lab" for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
-    <div class="msub" id="aMsg" style="margin:2px 0 0;min-height:14px;color:#A8453B"></div>
-    <div class="mact">
-      <button class="btn" onclick="closeAuth()">Stay local</button>
-      <div class="sp"></div>
-      <button class="btn" onclick="doAuth('up')">Create account</button>
-      <button class="btn primary" onclick="doAuth('in')">Log in</button>
-    </div>
-  </div>
-</div>
-<!-- ============ TUTORIAL (first visit) ============ -->
-<div class="overlay" id="tutOverlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
-    <h2 id="tutTitle" style="margin-bottom:12px">Welcome to Mendia</h2>
-    <div class="tut-step"><h3>Home shows everything at a glance</h3><p>Tap any tile to open its page.</p></div>
-    <div class="tut-step"><h3>Drag to organize</h3><p>Drop posts and ideas onto a folder to file them, or onto a day to schedule them.</p></div>
-    <div class="tut-step"><h3>Let Claude and Muse fill it in</h3><p>Log in, then open Settings and choose Connect.</p></div>
-    <div class="mact"><div class="sp"></div><button class="btn primary" onclick="closeTut()">Start</button></div>
-  </div>
-</div>
+<div class="gate on" id="gate"><div class="gcard" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="glogo" aria-hidden="true">M</div><div id="gateBody"><p class="muted">Opening Mendia</p></div></div></div>
+<div class="localbar" id="localBar" hidden><span>You're looking around. Nothing is saved.</span><button class="btn sm primary" onclick="openAuth('up')">Create account</button></div>
+<div class="overlay" id="spaceOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="spaceTitle" id="spaceBody"></div></div>
 <!-- ============ SHARE MODAL ============ -->
 <div class="overlay" id="shareOverlay">
   <div class="modal" style="width:460px" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -244,7 +225,7 @@
     <div class="msub" id="shareMsg" style="min-height:14px"></div>
     <div class="mact">
       <div class="sp"></div>
-      <button class="btn" onclick="closeShare()">Close</button>
+      <button class="btn" onclick="openShare(true)">Make a new link</button><button class="btn" onclick="closeShare()">Close</button>
       <button class="btn primary" onclick="copyShare()">Copy link</button>
     </div>
   </div>
@@ -255,10 +236,12 @@
     <h2 id="setTitle" style="margin-bottom:12px">Settings</h2>
     <b>Colors</b>
     <div class="themes" role="group" aria-label="Colors"><button data-theme-pick="classic" data-fb="off" aria-pressed="false"><i><span style=background:#161618></span><span style=background:#D9DADD></span><span style=background:#FFFFFF></span></i>Classic</button><button data-theme-pick="soft" data-fb="off" aria-pressed="false"><i><span style=background:#736B60></span><span style=background:#EBE3D6></span><span style=background:#FFFFFF></span></i>Soft</button><button data-theme-pick="navy" data-fb="off" aria-pressed="false"><i><span style=background:#1F3560></span><span style=background:#D3DAE6></span><span style=background:#FFFFFF></span></i>Navy</button></div>
-    <div class="setrow"><div><b>Account</b><span class="muted" id="setWho"></span></div><button class="btn sm" id="wsTok" style="display:none"></button><button class="btn sm" id="authBtn">Log in</button></div>
+    <div class="setrow"><div><b>Account</b><span class="muted" id="setWho"></span></div><button class="btn sm" id="authBtn">Log in</button></div>
+    <div class="setrow" id="spaceRow" hidden><div><b>Space</b><span class="muted" id="spaceName"></span></div><button class="btn sm" onclick="openSpace()">Edit</button><button class="btn sm" onclick="closeSettings();openAddClient()">Add a client</button></div>
+    <div class="setrow" id="inviteRow" hidden><div><b>Client access</b><span class="muted">Let your client edit posts, see insights and add references</span></div><button class="btn sm" onclick="openInvite()">Invite</button></div>
     <div class="setrow hubonly"><div><b>Claude and Muse</b><span class="muted">Let them add ideas, messages and insights, and let Muse send your replies</span></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
     <div class="setrow"><div><label for="igInput"><b>Instagram on your homepage</b></label><span class="muted">Public accounts, separated by commas</span></div><input class="hub-sel" id="igInput" placeholder="@account" style="width:210px"></div>
-    <div class="setrow" id="shareRow"><div><b>Share</b><span class="muted">Give someone a view-only link</span></div><button class="btn sm" id="shareBtn" style="display:none">Get link</button></div>
+    <div class="setrow" id="shareRow"><div><b>Share</b><span class="muted">Give someone a view-only link</span></div><button class="btn sm" id="shareBtn">Get link</button></div>
     <div class="setrow"><div><b id="l-touch">Touch</b><span class="muted" id="d-touch"></span></div><button class="switch" role="switch" data-fb="off" id="sw-touch" aria-labelledby="l-touch" aria-describedby="d-touch" onclick="FB.toggle('touch');drawSettings()"></button></div>
     <div class="setrow"><div><b id="l-sound">Sound</b><span class="muted" id="d-sound">Quiet clicks that match each action</span></div><button class="switch" role="switch" data-fb="off" id="sw-sound" aria-labelledby="l-sound" aria-describedby="d-sound" onclick="FB.toggle('sound');drawSettings()"></button></div>
     <div class="mact"><div class="sp"></div><button class="btn primary" onclick="closeSettings()">Done</button></div>
@@ -333,8 +316,10 @@ const SWATCHES=[
   'linear-gradient(150deg,#DEDCE3,#C6C3CF)',
   'linear-gradient(150deg,#D8DCDF,#BBC3C9)'
 ];
-let uidc=1;
-const P=(t,c,h,s,kind,date,status,folder)=>({id:uidc++,title:t,caption:c,tags:h,sw:s,kind:kind||'Post',date:date||null,status:status||(date?'scheduled':'draft'),folder:folder||null,media:[]});
+// Two people can add posts at the same moment, so ids come from the clock plus a random part.
+let lastId=0;
+const newId=()=>lastId=Math.max(lastId+1,Date.now()*1000+Math.floor(Math.random()*1000));
+const P=(t,c,h,s,kind,date,status,folder)=>({id:newId(),title:t,caption:c,tags:h,sw:s,kind:kind||'Post',date:date||null,status:status||(date?'scheduled':'draft'),folder:folder||null,media:[]});
 let folders=[];
 let posts=[];
 const nid=p=>p+Math.random().toString(36).slice(2,8);
@@ -356,7 +341,6 @@ function commit(){
 function restore(s){
   const c=structuredClone(s);
   posts=c.posts;nodes=c.nodes;edges=c.edges;folders=c.folders;
-  uidc=Math.max(0,...posts.map(p=>p.id))+1;
   selectedNodes.clear();selectedEdge=null;
   renderAll();
 }
@@ -375,6 +359,7 @@ function go(page){
   document.querySelectorAll('.tab[data-page]').forEach(x=>{const on=x.dataset.page===page;x.classList.toggle('on',on);on?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current');});
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+page));
   if(page==='canvas')renderCanvas();
+  if(page==='clients')loadOverview();
   if(page==='home')renderHome();
   renderSidebar();
   try{history.replaceState({},'',location.pathname+location.search+(page==='home'?'':'#'+page));}catch(e){}
@@ -579,13 +564,13 @@ function openChipPop(cell,p){
   closeDayPop();
   const pop=document.createElement('div');pop.className='daypop';
   const postBtn=p.status==='posted'?`<button data-a="unpost">Mark scheduled</button>`:`<button data-a="post">Mark posted</button>`;
-  pop.innerHTML=`<button data-a="edit">Edit</button>${postBtn}<button data-a="un">Unschedule</button><button class="danger" data-a="del">Delete</button>`;
+  pop.innerHTML=`<button data-a="edit">Edit</button>${postBtn}<button data-a="un">Unschedule</button>${isClient()?'':'<button class="danger" data-a="del">Delete</button>'}`;
   pop.querySelector('[data-a=edit]').addEventListener('click',()=>{closeDayPop();openModal({mode:'edit',postId:p.id});});
   const pb=pop.querySelector('[data-a=post]'),ub=pop.querySelector('[data-a=unpost]');
   if(pb)pb.addEventListener('click',()=>{p.status='posted';closeDayPop();commit();renderAll();fb('success');});
   if(ub)ub.addEventListener('click',()=>{p.status='scheduled';closeDayPop();commit();renderAll();});
   pop.querySelector('[data-a=un]').addEventListener('click',()=>{p.date=null;if(p.status==='scheduled')p.status='draft';closeDayPop();commit();renderAll();});
-  pop.querySelector('[data-a=del]').addEventListener('click',()=>{closeDayPop();deletePost(p.id);});
+  if(!isClient())pop.querySelector('[data-a=del]').addEventListener('click',()=>{closeDayPop();deletePost(p.id);});
   cell.appendChild(pop);openPop=pop;
 }
 document.addEventListener('click',e=>{if(openPop&&!openPop.contains(e.target))closeDayPop();});
@@ -615,7 +600,7 @@ function renderSide(){
   const row=p=>({title:p.title,data:'post:'+p.id,open:()=>openModal({mode:'edit',postId:p.id}),pic:p.media&&p.media.length?`<div class="thumb cover">${coverHTML(p,false)}</div>`:''});
   if(typeof hub!=='undefined')group('Ideas to film','ideas',hub.items.filter(i=>i.kind==='idea'&&!i.planned_date&&['next','filming','editing'].includes(i.status)&&!postOf(i)).map(i=>({title:i.title,data:'hub:'+i.id,open:()=>openIdea(i.id)})));
   folders.forEach(f=>group(f,'f:'+f,un.filter(p=>p.folder===f).map(row)));
-  group('Unfiled','f:',un.filter(p=>!p.folder||!folders.includes(p.folder)).map(row));
+  group(isClient()?'Posts':'Unfiled','f:',un.filter(p=>!p.folder||!folders.includes(p.folder)).map(row));
   if(!list.children.length)list.innerHTML=`<div class="side-empty">${posts.length?'Everything has a date.':'Posts without a date show up here.'}</div>`;
 }
 
@@ -639,7 +624,7 @@ mStatusSeg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>
 function syncStatusSeg(){mStatusSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.s===mStatus));}
 function fillFolderSelect(sel){
   const s=document.getElementById('fFolder');
-  s.innerHTML='<option value="">No folder</option>'+folders.map(f=>`<option value="${escA(f)}">${escH(f)}</option>`).join('')+'<option value="__new">New folder…</option>';
+  s.innerHTML='<option value="">No folder</option>'+[...new Set([...allFolders(),...(sel?[sel]:[])])].map(f=>`<option value="${escA(f)}">${escH(f)}</option>`).join('')+'<option value="__new">New folder…</option>';
   s.value=sel||'';
   s.onchange=()=>{
     if(s.value==='__new'){
@@ -689,6 +674,7 @@ mediaFile.addEventListener('change',async()=>{
     renderMediaRow();
   }
 });
+let modalWas=null;
 function openModal(ctx){
   if(RO&&ctx.mode!=='edit')return;
   modalCtx=ctx;
@@ -704,7 +690,10 @@ function openModal(ctx){
   document.getElementById('fTags').value=edit?p.tags.filter(t=>t!=='#draft').join(' '):'';
   swSel=edit?p.sw:0;
   [...swRow.children].forEach((c,j)=>c.classList.toggle('on',j===swSel));
-  modalMedia=edit?[...p.media]:[];
+  modalMedia=edit?[...(p.media||[])]:[];
+  modalWas=edit?structuredClone(p):null;
+  $('fPrivWrap').hidden=!(space()&&space().kind==='client'&&!isClient());$('fPriv').checked=!!(edit&&p.private);
+  $('fFolderWrap').hidden=isClient();
   renderMediaRow();
   mStatus=edit?p.status:(ctx.mode==='calendar'?'scheduled':'draft');
   syncStatusSeg();
@@ -714,7 +703,7 @@ function openModal(ctx){
   mStatusSeg.style.pointerEvents=modalRO?'none':'';
   swRow.style.pointerEvents=modalRO?'none':'';
   document.getElementById('mSave').style.display=modalRO?'none':'';
-  document.getElementById('mDelete').style.display=(edit&&!modalRO)?'':'none';
+  document.getElementById('mDelete').style.display=(edit&&!modalRO&&!isClient())?'':'none';
   document.getElementById('mSave').textContent=edit?'Save':'Save';
   document.getElementById('overlay').classList.add('on');
   document.getElementById('fTitle').focus();
@@ -729,15 +718,20 @@ function savePost(){
   const fsel=document.getElementById('fFolder').value;
   const folder=fsel&&fsel!=='__new'?fsel:null;
   // A date and a status always agree: adding a date schedules a draft, Draft clears the date.
-  const was=modalCtx.mode==='edit'?posts.find(x=>x.id===modalCtx.postId).date:null;
+  const was=modalCtx.mode==='edit'?modalWas.date:null;
   let date=document.getElementById('fDate').value||null;
   if(date&&mStatus==='draft'){if(date!==was)mStatus='scheduled';else date=null;}
   if(modalCtx.mode==='edit'){
     const p=posts.find(x=>x.id===modalCtx.postId);
-    Object.assign(p,{title:t,caption:c,tags:h.length?h:['#draft'],sw:swSel,media:modalMedia,status:mStatus,folder,date});
+    if(!p){closeModal();fb('error');toast('This post was deleted while you had it open.');return;}
+    const v={title:t,caption:c,tags:h.length?h:['#draft'],sw:swSel,media:modalMedia,status:mStatus,date};
+    if(!isClient())v.folder=folder;
+    if(!$('fPrivWrap').hidden&&$('fPriv').checked!==!!modalWas.private)v.private=$('fPriv').checked;
+    // Only what was changed here, so an edit someone else made meanwhile stays.
+    for(const k in v)if(!same(v[k],modalWas[k]??(k==='folder'||k==='date'?null:modalWas[k])))p[k]=v[k];
   }else{
     const p=P(t,c,h.length?h:['#draft'],swSel,'Post',date,mStatus,folder);
-    p.media=modalMedia;
+    p.media=modalMedia;if(!$('fPrivWrap').hidden&&$('fPriv').checked)p.private=true;
     posts.push(p);
     if(modalCtx.mode==='canvas'){
       const ctr=centerWorld();
@@ -748,7 +742,7 @@ function savePost(){
 }
 function deleteFromModal(){const id=modalCtx.postId;closeModal();deletePost(id);}
 function deletePost(id){
-  const gone=posts.find(p=>p.id===id);if(!gone)return;
+  const gone=posts.find(p=>p.id===id);if(!gone||RO||isClient())return;
   fb('warning');toast('Deleted “'+gone.title+'”. Press Undo on the calendar to bring it back.');
   posts=posts.filter(p=>p.id!==id);
   const dead=nodes.filter(n=>n.type==='post'&&n.postId===id).map(n=>n.id);
@@ -1469,225 +1463,83 @@ function setSync(t){
   el.style.display=el.textContent?'':'none';
   if(bad&&!was){fb('error');toast(t.startsWith('UPLOAD')?'That file did not upload. It will disappear when you reload.':'Could not reach your account. Mendia will keep trying.');}
 }
-function updateAuthUI(){
-  document.getElementById('authBtn').textContent=authUser?'Log out':'Log in';
-  document.getElementById('setWho').textContent=authUser?authUser.email:'Not logged in, so nothing is saved';
-}
-document.getElementById('authBtn').addEventListener('click',async()=>{
-  if(supabaseC&&authUser){await supabaseC.auth.signOut();return;}
-  closeSettings();openAuth();
-  if(!supabaseC){
-    const m=document.getElementById('aMsg');
-    m.style.color='#A8453B';
-    m.textContent='Saving is not set up. Add your Supabase details to config.js.';
+/* Only what changed is sent, and the database merges it, so you and a client can work at the same time. */
+let base=null,saving=null;                     // base is the last version the database gave us
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,i)=>(o[i]=v[i],o),{}):v);
+const same=(a,b)=>canon(a)===canon(b);
+function changes(from,to){
+  const ch={},was=new Map(from.posts.map(p=>[p.id,p])),now=new Set(to.posts.map(p=>p.id));
+  const add=to.posts.filter(p=>!was.has(p.id)),del=from.posts.filter(p=>!now.has(p.id)).map(p=>String(p.id)),set={};
+  for(const p of to.posts){
+    const o=was.get(p.id);if(!o)continue;
+    const d={};for(const k of new Set([...Object.keys(p),...Object.keys(o)]))if(!same(p[k],o[k]))d[k]=p[k]===undefined?null:p[k];
+    if(Object.keys(d).length)set[p.id]=d;
   }
-});
-async function initCloud(){
-  const cfg=window.MENDIA_CONFIG||{};
-  if(!cfg.url||!cfg.anonKey||String(cfg.url).includes('YOUR-PROJECT')){setSync('LOCAL MODE');updateAuthUI();return;}
-  try{
-    const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-    supabaseC=m.createClient(cfg.url,cfg.anonKey);
-    updateAuthUI();
-    setSync('NOT SIGNED IN');
-    supabaseC.auth.onAuthStateChange((_e,session)=>{
-      const u=session&&session.user?session.user:null;
-      const wasIn=!!authUser;
-      authUser=u;updateAuthUI();
-      if(u&&!wasIn)afterLogin();
-      if(!u){
-        wsId=null;wsList=[];wsRole='owner';RO=false;
-        document.body.classList.remove('ro');
-        updateWsTok();updateShareBtn();
-        setSync('NOT SIGNED IN');
-        hubLoad();
-        if(pendingJoin){
-          openAuth();
-          const m=document.getElementById('aMsg');
-          m.style.color='#45413B';
-          m.textContent='Log in or create an account to see the shared workspace.';
-        }
-      }
-    });
-  }catch(e){console.error(e);setSync('CLOUD UNAVAILABLE');updateAuthUI();}
+  if(add.length)ch.add=add;if(del.length)ch.del=del;if(Object.keys(set).length)ch.set=set;
+  const kept=from.posts.filter(p=>now.has(p.id)).map(p=>p.id),order=to.posts.map(p=>p.id);
+  if(!same(order,[...kept,...add.map(p=>p.id)]))ch.order=order.map(String);
+  for(const k of ['folders','nodes','edges'])if(!same(from[k],to[k]))ch[k]=to[k];
+  return Object.keys(ch).length?ch:null;
 }
-function openAuth(){document.getElementById('aMsg').textContent='';document.getElementById('authOverlay').classList.add('on');document.getElementById('aEmail').focus();}
-function closeAuth(){document.getElementById('authOverlay').classList.remove('on');}
-document.getElementById('authOverlay').addEventListener('click',e=>{if(e.target.id==='authOverlay')closeAuth();});
-document.getElementById('aPass').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth('in');});
-async function doAuth(mode){
-  if(!supabaseC)return;
-  const email=document.getElementById('aEmail').value.trim();
-  const pass=document.getElementById('aPass').value;
-  const msg=document.getElementById('aMsg');
-  if(!email||!pass){msg.textContent='Enter your email and password.';return;}
-  msg.textContent='';
-  try{
-    if(mode==='up'){
-      const {data,error}=await supabaseC.auth.signUp({email,password:pass});
-      if(error)throw error;
-      if(data&&data.session){closeAuth();}
-      else{
-        msg.style.color='#45413B';
-        msg.textContent='Account created. Confirm it from the email we sent, then log in.';
-      }
-    }else{
-      const {error}=await supabaseC.auth.signInWithPassword({email,password:pass});
-      if(error)throw error;
-      closeAuth();
-    }
-  }catch(e){msg.style.color='#A8453B';msg.textContent=e.message||'That did not work.';}
+function applyChanges(st,ch){
+  const s=structuredClone(st);if(!ch)return s;
+  const has=new Set(s.posts.map(p=>p.id));
+  s.posts=[...s.posts.filter(p=>!(ch.del||[]).includes(String(p.id))).map(p=>ch.set&&ch.set[p.id]?{...p,...ch.set[p.id]}:p),...(ch.add||[]).filter(p=>!has.has(p.id))];
+  if(ch.order){const at=new Map(ch.order.map((id,i)=>[id,i]));s.posts.sort((a,b)=>(at.get(String(a.id))??1e9)-(at.get(String(b.id))??1e9));}
+  for(const k of ['folders','nodes','edges'])if(ch[k])s[k]=ch[k];
+  return structuredClone(s);
 }
-async function afterLogin(){
-  setSync('LOADING…');
-  let joined=null;
-  if(pendingJoin){
-    try{
-      const {data,error}=await supabaseC.rpc('join_workspace',{token:pendingJoin});
-      if(!error&&data)joined=data;
-    }catch(e){console.error(e);}
-    pendingJoin=null;
-    try{history.replaceState({},'',location.pathname);}catch(e){}
-  }
-  await refreshWsList();
-  let target=(joined&&wsList.find(w=>w.id===joined))?joined
-    :((wsList.find(w=>w.role==='owner')||wsList[0]||{}).id);
-  if(!target){
-    target=await createOwnWorkspace();
-    await refreshWsList();
-  }
-  if(target)await selectWorkspace(target);
-  else setSync('SYNC ERROR');
+const asSpace=d=>{const a=k=>Array.isArray(d&&d[k])?d[k]:[];return {posts:a('posts'),nodes:a('nodes'),edges:a('edges'),folders:a('folders')};};
+/* Take the database's version and put back anything changed here since "sent". */
+function takeIn(data,sent){
+  const srv=asSpace(data),mine=changes(sent,snapshot()),next=applyChanges(srv,mine),moved=!same(next,snapshot());
+  base=structuredClone(srv);
+  if(moved){posts=next.posts;nodes=next.nodes;edges=next.edges;folders=next.folders;hist=[snapshot()];hi=0;updateHistBtns();renderAll();}
+  return moved;
 }
-async function refreshWsList(){
-  try{
-    const own=await supabaseC.from('workspaces').select('id,name').eq('owner',authUser.id);
-    const mem=await supabaseC.from('workspace_members').select('role,workspaces(id,name)').eq('user_id',authUser.id);
-    wsList=[
-      ...((own.data)||[]).map(w=>({id:w.id,name:w.name,role:'owner'})),
-      ...(((mem.data)||[]).filter(m=>m.workspaces).map(m=>({id:m.workspaces.id,name:m.workspaces.name,role:m.role})))
-    ];
-  }catch(e){console.error(e);wsList=[];}
-}
-async function createOwnWorkspace(){
-  try{
-    const {data,error}=await supabaseC.from('workspaces')
-      .insert({owner:authUser.id,name:'Mendia',data:snapshot()}).select('id').single();
-    if(error)throw error;
-    return data.id;
-  }catch(e){console.error(e);return null;}
-}
-async function selectWorkspace(id){
-  const entry=wsList.find(w=>w.id===id);
-  if(!entry)return;
-  try{
-    const {data,error}=await supabaseC.from('workspaces').select('id,name,data').eq('id',id).single();
-    if(error)throw error;
-    wsId=id;wsRole=entry.role;RO=(wsRole!=='owner');
-    document.body.classList.toggle('ro',RO);
-    const d=data.data||{};
-    posts=Array.isArray(d.posts)?d.posts:[];
-    folders=Array.isArray(d.folders)?d.folders:[];
-    nodes=Array.isArray(d.nodes)?d.nodes:[];
-    edges=Array.isArray(d.edges)?d.edges:[];
-    uidc=Math.max(0,...posts.map(p=>p.id),0)+1;
-    hist=[snapshot()];hi=0;updateHistBtns();
-    renderAll();
-    updateWsTok();updateShareBtn();
-    setSync(RO?'VIEWING':'SYNCED');
-    hubLoad();
-  }catch(e){console.error(e);setSync('SYNC ERROR');}
-}
-function updateWsTok(){
-  const t=document.getElementById('wsTok');
-  const cur=wsList.find(w=>w.id===wsId);
-  if(!authUser||!cur){t.style.display='none';return;}
-  t.style.display='';
-  t.textContent=cur.name+(RO?' (view only)':'');if(wsList.length<2)t.style.display='none';
-}
-function updateShareBtn(){
-  const ok=supabaseC&&authUser&&wsId&&!RO;
-  document.getElementById('shareBtn').style.display=ok?'':'none';document.getElementById('shareRow').style.display=ok?'':'none';
-}
-document.getElementById('wsTok').addEventListener('click',e=>{
-  e.stopPropagation();
-  const menu=document.getElementById('wsMenu');
-  if(menu.classList.contains('on')){menu.classList.remove('on');return;}
-  if(wsList.length<2)return;
-  menu.innerHTML=wsList.map(w=>`<button data-id="${w.id}"><span>${escH(w.name)}</span><span class="r">${w.role.toUpperCase()}</span></button>`).join('');
-  menu.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
-    menu.classList.remove('on');
-    selectWorkspace(b.dataset.id);
-  }));
-  const r=e.currentTarget.getBoundingClientRect();
-  menu.style.top=(r.bottom+6)+'px';
-  menu.style.left=Math.max(8,Math.min(window.innerWidth-238,r.right-230))+'px';
-  menu.classList.add('on');
-});
-document.addEventListener('click',e=>{
-  const menu=document.getElementById('wsMenu');
-  if(menu.classList.contains('on')&&!menu.contains(e.target))menu.classList.remove('on');
-});
-/* ---- share link ---- */
-function randToken(){
-  const a=new Uint8Array(9);crypto.getRandomValues(a);
-  return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-async function openShare(){
-  if(!(supabaseC&&authUser&&wsId&&!RO))return;
-  const msgEl=document.getElementById('shareMsg');msgEl.textContent='';
-  document.getElementById('shareLink').value='…';
-  document.getElementById('shareOverlay').classList.add('on');
-  try{
-    let {data,error}=await supabaseC.from('workspaces').select('share_token').eq('id',wsId).single();
-    if(error)throw error;
-    let tok=data.share_token;
-    if(!tok){
-      tok=randToken();
-      const {error:e2}=await supabaseC.from('workspaces').update({share_token:tok}).eq('id',wsId);
-      if(e2)throw e2;
-    }
-    document.getElementById('shareLink').value=location.origin+location.pathname+'?join='+tok;
-  }catch(e){
-    console.error(e);
-    document.getElementById('shareLink').value='';
-    msgEl.style.color='#A8453B';
-    msgEl.textContent='Could not get the link. Check that schema-v2.sql has been run.';
-  }
-}
-function closeShare(){document.getElementById('shareOverlay').classList.remove('on');}
-document.getElementById('shareOverlay').addEventListener('click',e=>{if(e.target.id==='shareOverlay')closeShare();});
-async function copyShare(){
-  const v=document.getElementById('shareLink').value;
-  const msgEl=document.getElementById('shareMsg');
-  if(!v)return;
-  try{await navigator.clipboard.writeText(v);}
-  catch(e){document.getElementById('shareLink').select();document.execCommand('copy');}
-  msgEl.style.color='#45413B';
-  msgEl.textContent='Copied';
-}
-document.getElementById('shareBtn').addEventListener('click',()=>{closeSettings();openShare();});
 function scheduleSave(){
-  if(!supabaseC||!authUser||RO)return;
+  if(!supabaseC||!authUser||RO||!wsId)return;
   setSync('SAVING…');
   clearTimeout(saveTimer);
   saveTimer=setTimeout(saveWorkspace,1200);
 }
 async function saveWorkspace(){
-  if(!supabaseC||!authUser||RO)return;
-  try{
-    const payload={data:snapshot(),updated_at:new Date().toISOString()};
-    if(wsId){
-      const {error}=await supabaseC.from('workspaces').update(payload).eq('id',wsId);
-      if(error)throw error;
-    }else{
-      const {data,error}=await supabaseC.from('workspaces')
-        .insert(Object.assign({owner:authUser.id,name:'Mendia'},payload)).select('id').single();
-      if(error)throw error;wsId=data.id;
-    }
-    setSync('SYNCED '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
-  }catch(e){console.error(e);setSync('SYNC ERROR — RETRYING');clearTimeout(saveTimer);saveTimer=setTimeout(saveWorkspace,4000);}
+  while(saving)await saving;
+  if(!supabaseC||!authUser||RO||!wsId||!base)return false;
+  saving=sendChanges();
+  try{return await saving;}finally{saving=null;}
 }
+async function sendChanges(){
+  const ws=wsId;clearTimeout(saveTimer);saveTimer=null;
+  const sent=snapshot(),ch=changes(base,sent);
+  const done=()=>{if(!saveTimer)setSync('SYNCED '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));return true;};
+  if(!ch)return done();
+  const {data,error}=await supabaseC.rpc('save_space',{ws,ch});
+  if(ws!==wsId)return !error;
+  if(error||!data){
+    console.error(error);
+    if(error&&['22023','42501'].includes(error.code)){      // it will never be accepted, so go back to the saved version
+      const back=await supabaseC.rpc('load_space',{ws});
+      if(ws===wsId&&back.data){clearTimeout(saveTimer);saveTimer=null;takeIn(back.data,snapshot());setSync('SYNCED');fb('error');toast('That change could not be saved, so it was undone.');return true;}
+      if(ws===wsId&&!back.error){toast('You no longer have access to this space.');clearSpace();enter();return false;}
+    }
+    setSync('SYNC ERROR — RETRYING');
+    if(!saveTimer)saveTimer=setTimeout(saveWorkspace,4000);
+    return false;
+  }
+  takeIn(data,sent);
+  return done();
+}
+/* Pick up what the other person changed. Skipped while something is being dragged or saved. */
+async function pullSpace(){
+  if(!supabaseC||!authUser||!wsId||!base||saveTimer||saving||dragId!=null||drag||document.visibilityState!=='visible')return;
+  const ws=wsId,sent=snapshot();
+  const {data,error}=await supabaseC.rpc('load_space',{ws});
+  if(error||!data||ws!==wsId||saveTimer||saving||dragId!=null||drag)return;
+  if(!same(asSpace(data),base))takeIn(data,sent);
+}
+setInterval(pullSpace,45000);
+document.addEventListener('visibilitychange',pullSpace);
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'&&saveTimer){clearTimeout(saveTimer);saveWorkspace();}
 });
@@ -1719,22 +1571,17 @@ async function storeFile(f){
   try{if(f&&f.type&&f.type.startsWith('image/'))f=await compressImage(f);}catch(e){console.error(e);}
   if(!(supabaseC&&authUser))return URL.createObjectURL(f);
   try{
-    const path=authUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9_.-]/g,'_');
+    const path=authUser.id+'/'+crypto.randomUUID()+(f.name.match(/\.[a-zA-Z0-9]{1,5}$/)||[''])[0];
     const {error}=await supabaseC.storage.from('media').upload(path,f,{cacheControl:'3600',upsert:false});
     if(error)throw error;
     return supabaseC.storage.from('media').getPublicUrl(path).data.publicUrl;
   }catch(e){console.error(e);setSync('UPLOAD FAILED — KEPT LOCAL');return URL.createObjectURL(f);}
 }
 
-/* =================== FIRST-VISIT TUTORIAL =================== */
-function tutorialSeen(){try{return localStorage.getItem('mendia_tut')==='1';}catch(e){return false;}}
-function markTutorial(){try{localStorage.setItem('mendia_tut','1');}catch(e){}}
-function closeTut(){document.getElementById('tutOverlay').classList.remove('on');markTutorial();}
-document.getElementById('tutOverlay').addEventListener('click',e=>{if(e.target.id==='tutOverlay')closeTut();});
-
 </script>
 <script src="hub.js"></script>
 <script src="home.js"></script>
+<script src="spaces.js"></script>
 <script>
 /* =================== BOOT =================== */
 document.querySelectorAll('#calFilterSeg button').forEach(b=>b.addEventListener('click',()=>{
@@ -1749,7 +1596,6 @@ commit(); /* initial history snapshot */
 updateHistBtns();
 {const h=location.hash.slice(1);if(document.querySelector('.tab[data-page="'+CSS.escape(h)+'"]'))go(h);}
 initCloud();
-if(!tutorialSeen())document.getElementById('tutOverlay').classList.add('on');
 </script>
 </body>
 </html>

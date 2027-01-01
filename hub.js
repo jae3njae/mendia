@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const escA=s=>escH(s==null?'':s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const STATUS_NAME={idea:'Idea',next:'Up next',filming:'Filming',editing:'Editing',posted:'Posted',archived:'Archived'};
-const SOURCE_NAME={claude:'Claude',muse:'Muse',you:'You'};
+const SOURCE_NAME={claude:'Claude',muse:'Muse',you:'You',client:'Client'};
 const srcName=s=>SOURCE_NAME[s]||s;
 const num=n=>n==null?'–':Number(n).toLocaleString();
 function ago(t){
@@ -32,6 +32,11 @@ let hubReq=0;
 async function hubLoad(){
   const req=++hubReq;
   if(!supabaseC||!authUser||!wsId){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'out'});hubRender();return;}
+  if(isClient()){
+    try{const [items,insights]=await Promise.all([fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on')]);if(req===hubReq)Object.assign(hub,{items,insights,messages:[],syncs:[],subs:[],kind:'save',state:'ready'});}
+    catch(e){if(req!==hubReq)return;console.error(e);hub.state='error';}
+    if(req===hubReq)hubRender();return;
+  }
   if(RO){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'ro'});hubRender();return;}
   try{
     const [items,insights,messages,subs,syncs]=await Promise.all([
@@ -50,7 +55,7 @@ async function hubLoad(){
 }
 function hubRender(){renderIdeas();renderMessages();renderInsights();renderCal();renderHome();renderSidebar();}
 function hubBlocked(el){
-  const s={out:['Log in to see your hub','Your ideas, messages and insights are saved to your account.','<button class="btn primary" onclick="openAuth()">Log in</button>'],
+  const s={loading:['Loading','Getting this space ready.',''],out:['Log in to see your hub','Your ideas, messages and insights are saved to your account.','<button class="btn primary" onclick="openAuth()">Log in</button>'],
     setup:['One database step left','Run schema-v3.sql in the Supabase SQL editor, then reload this page.',''],
     ro:['Only the owner can see this','Shared links show the calendar, posts and brainstorm board.',''],
     error:['Could not load your hub','Check your connection and that the Supabase project is running.','<button class="btn" onclick="hubLoad()">Try again</button>']}[hub.state];
@@ -81,9 +86,9 @@ const postOf=i=>posts.find(p=>p.hubId===i.id);
 function renderIdeas(){
   const body=$('ideaBody');
   const ready=hub.state==='ready';
-  $('ideaTitle').textContent={idea:'Ideas',save:'Saves',trend:'Trends'}[hub.kind];
+  $('ideaTitle').textContent=isClient()?'References':{idea:'Ideas',save:'Saves',trend:'Trends'}[hub.kind];
   $('ideaAcct').style.display=ready&&accounts().length>1?'':'none';$('ideaQ').style.display=ready?'':'none';
-  $('ideaAnn').textContent=ready?lastPull('ideas','saves','trends'):'';
+  $('ideaAnn').textContent=ready&&!isClient()?lastPull('ideas','saves','trends'):'';
   if(hubBlocked(body))return;
   fillSelect($('ideaAcct'),[['','All accounts'],...accounts().map(a=>[a,a])],hub.account);
   const q=hub.q.toLowerCase();
@@ -97,7 +102,7 @@ function renderIdeas(){
   }
   if(!list.length){
     const any=hub.items.some(i=>i.kind===hub.kind);
-    body.innerHTML=`<div class="hub-empty"><b>${any?'Nothing matches':'Nothing here yet'}</b><p>${any?'Try another folder, status or search.':'Connect Claude and Muse to fill this in, or add your own idea.'}</p>${any?'':'<button class="btn" onclick="openConnect()">Connect Claude and Muse</button>'}</div>`;
+    body.innerHTML=`<div class="hub-empty"><b>${any?'Nothing matches':'Nothing here yet'}</b><p>${any?'Try another folder, status or search.':isClient()?'Add posts and pictures with a style you like.':hub.kind==='save'?'Add references, or connect Muse to bring in your Instagram saves.':'Connect Claude and Muse to fill this in, or add your own idea.'}</p>${any?'':isClient()||hub.kind==='save'?'<button class="btn" onclick="openRefs()">Add references</button>':'<button class="btn" onclick="openConnect()">Connect Claude and Muse</button>'}</div>`;
     return;
   }
   if(hub.kind==='idea'){
@@ -110,13 +115,17 @@ function renderIdeas(){
   }
   body.innerHTML='<div class="rows">'+list.map(i=>{
     const u=safeUrl(i.url);
-    return `<div class="hrow" draggable="true" data-id="${i.id}"><div><b>${escH(i.title)}</b><p>${escH(i.hook||i.body)}</p>
-      <div class="m">${escH([i.creator&&'@'+i.creator.replace(/^@/,''),i.category,i.theme,i.folder].filter(Boolean).join(', '))}</div></div>
+    return `<div class="hrow" ${isClient()?'':'draggable="true" '}data-id="${i.id}"><div class="${safeUrl(i.image)?'withpic':''}">${safeUrl(i.image)?`<a href="${escA(i.image)}" target="_blank" rel="noopener noreferrer"><img src="${escA(i.image)}" alt="" loading="lazy"></a>`:''}<div><b>${escH(i.title)}</b><p>${escH(i.hook||i.body)}</p>
+      <div class="m">${escH([i.source==='client'&&!isClient()&&'From your client',i.url&&!i.creator&&i.source!=='muse'&&i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),i.creator&&'@'+i.creator.replace(/^@/,''),i.category,i.theme,i.folder].filter(Boolean).join(', '))}</div></div></div>
       <div class="acts">${u?`<a class="btn sm" href="${escA(u)}" target="_blank" rel="noopener noreferrer">Open</a>`:''}
-      <button class="btn sm" data-a="idea" data-id="${i.id}">Make an idea</button><button class="btn sm" data-a="hide" data-id="${i.id}">Archive</button></div></div>`;}).join('')+'</div>';
+      ${isClient()?`<button class="btn sm danger" data-a="drop" data-id="${i.id}">Remove</button>`:`<button class="btn sm" data-a="idea" data-id="${i.id}">Make an idea</button><button class="btn sm" data-a="hide" data-id="${i.id}">Archive</button>`}</div></div>`;}).join('')+'</div>';
   dragItems(body);
   body.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{
     const i=hub.items.find(x=>x.id===b.dataset.id);
+    if(b.dataset.a==='drop'){
+      if(confirm('Remove this reference?'))supabaseC.from('hub_items').delete().eq('id',i.id).then(({error})=>{if(error){fb('error');toast('That did not work. Try again.');return;}hub.items=hub.items.filter(x=>x!==i);fb('warning');hubRender();});
+      return;
+    }
     if(b.dataset.a==='hide'){fb('warning');patchItem(i,{status:'archived'});}
     else openIdea(null,{title:i.title,folder:i.folder,account:i.account,url:i.url,format:i.format,why:i.kind==='trend'?'From the trend: '+i.title:(i.creator?'Inspired by @'+i.creator.replace(/^@/,''):'')});
   }));
@@ -267,9 +276,10 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Cop
 /* ---------- insights ---------- */
 function renderInsights(){
   const body=$('insBody'),ready=hub.state==='ready';
-  $('insAnn').textContent=ready?lastPull('insights'):'';
+  $('insAnn').textContent=ready&&!isClient()?lastPull('insights'):'';
   if(hubBlocked(body))return;
   const accts=[...new Set(hub.insights.map(r=>r.account))].sort();
+  if(!accts.length&&isClient()){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b><p>Followers, views and likes show up here once they are added.</p></div>';return;}
   if(!accts.length){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b><p>Muse can read how each account and post is doing and add it here every week.</p><button class="btn" onclick="openConnect()">Connect Claude and Muse</button></div>';return;}
   if(!accts.includes(hub.insAcct))hub.insAcct=accts[0];
   const mine=hub.insights.filter(r=>r.account===hub.insAcct);
