@@ -118,7 +118,7 @@ function clearSpace(){
   clearTimeout(saveTimer);saveTimer=null;spaceReq++;
   wsId=null;base=null;wsRole='owner';RO=false;posts=[];folders=[];nodes=[];edges=[];hist=[snapshot()];hi=0;updateHistBtns();
   for(const k in replyText)delete replyText[k];
-  Object.assign(hub,{items:[],insights:[],messages:[],subs:[],syncs:[],showList:false,account:'',insAcct:'',cat:'',q:'',editing:null,state:'loading'});
+  Object.assign(hub,{items:[],insights:[],messages:[],subs:[],syncs:[],showList:false,account:'',insAcct:'',cat:'',rt:'',shown:60,sources:[],q:'',editing:null,state:'loading'});
   $('ideaQ').value='';activeFolder='all';
   document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on'));
   document.body.classList.remove('ro','client');
@@ -357,8 +357,8 @@ function drawSetup(){
     let pt;$('sIg').addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(()=>{if($('sIg'))prev();},700);});prev();
   }
   if(step===2){
-    gate(head(isClient()?'Show us what you like':'Add references',isClient()?'Share posts, photos or screenshots with a style you want. You can add more any time.':'Add posts, photos or screenshots with the style you want. They go to Inspiration.')+`<form id="gForm">${refFields()}${foot('Finish')}</form>`);
-    wireRefs();
+    gate(head(isClient()?'Show us what you like':'Add references',isClient()?'Bring in a whole board, folder or your Instagram saves. Mendia sorts them by kind of reel.':'Bring in a whole board or folder. Mendia sorts everything by kind of reel.')+`<form id="gForm" class="wide">${sourceFields()}${foot('Finish')}</form>`);
+    wireSources();
   }
   $('sSkip').addEventListener('click',()=>nextStep(false));
   if($('sBack'))$('sBack').addEventListener('click',()=>{step--;drawSetup();});
@@ -382,6 +382,7 @@ async function nextStep(save){
     if(raw.some(r=>!cleanHandle(r))){stop('Check the username.');return;}
     if((hs.length||(space().instagram||[]).length)&&!await saveSpace({instagram:hs})){stop('That did not save. Try again.');return;}
   }
+  if(save&&step===2&&$('srcLink').value.trim()){if(!await addSource()){go.disabled=false;return;}}
   if(save&&step===2){const r=await saveRefs(gateMsg);if(r<0){go.disabled=false;return;}}
   if(step<2){fb('selection');step++;drawSetup();return;}
   if(!await saveSpace({onboarded:true})){stop('That did not save. Try again.');return;}
@@ -438,13 +439,14 @@ async function saveRefs(say){
 }
 function openRefs(){
   if(hub.state!=='ready'){openAuth();return;}
-  panel('Add references',`<form id="rfForm" style="margin-top:12px">${refFields()}<div class="gmsg" id="rfMsg" role="alert"></div><div class="mact"><div class="sp"></div><button class="btn" type="button" onclick="closePanel()">Cancel</button><button class="btn primary" id="rfGo">Add</button></div></form>`);
-  wireRefs();
+  panel('Add references',`<form id="rfForm" style="margin-top:12px">${sourceFields()}<div class="gmsg" id="rfMsg" role="alert"></div><div class="mact"><div class="sp"></div><button class="btn" type="button" onclick="closePanel()">Cancel</button><button class="btn primary" id="rfGo">Done</button></div></form>`);
+  wireSources();
   $('rfForm').addEventListener('submit',async e=>{
     e.preventDefault();$('rfGo').disabled=true;
+    if($('srcLink').value.trim()&&!await addSource()){$('rfGo').disabled=false;return;}
     const n=await saveRefs(t=>{$('rfMsg').textContent=t;fb('error');});
     if(n<0){$('rfGo').disabled=false;return;}
-    closePanel();if(n)fb('success');toast(n?'Added '+plural(n,'reference'):'Nothing new to add');hub.kind='save';hubRender();
+    closePanel();if(n){fb('success');toast('Added '+plural(n,'reference'));}hub.kind='save';hubRender();
   });
 }
 

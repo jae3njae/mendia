@@ -77,14 +77,14 @@ function renderSidebar(){
   if(pg==='ideas'&&isClient()){h+='<h2>References</h2>'+row('save','Your references',hub.items.length,true,()=>{});}
   else if(pg==='ideas'){
     const k=(v)=>hub.items.filter(i=>i.kind===v&&i.status!=='archived').length;
-    const set=kind=>()=>{hub.kind=kind;hub.cat='';hub.status='open';renderIdeas();renderSidebar();};
+    const set=kind=>()=>{hub.kind=kind;hub.cat='';hub.rt='';hub.shown=60;hub.status='open';renderIdeas();renderSidebar();};
     h+='<h2>Ideas</h2>'+row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',k('trend'),hub.kind==='trend',set('trend'));
     if(hub.kind==='idea'){
       h+='<h3>Status</h3>'+[['open','All open','posts'],['idea','Idea','dot'],['next','Up next','next'],['filming','Filming','film'],['editing','Editing','edit'],['posted','Posted','done'],['archived','Archived','archive']]
         .map(([v,t,i])=>row(i,t,v==='open'?openIdeas().length:hub.items.filter(x=>x.kind==='idea'&&x.status===v).length,hub.status===v,()=>{hub.status=v;renderIdeas();renderSidebar();})).join('');
     }else if(hub.kind==='save'){
       const saves=hub.items.filter(i=>i.kind==='save'&&i.status!=='archived'),cats=[...new Set(saves.map(i=>i.category).filter(Boolean))].sort();
-      if(cats.length)h+='<h3>Kind of save</h3>'+cats.map(c=>row('dot',c,saves.filter(i=>i.category===c).length,hub.cat===c,()=>{hub.cat=hub.cat===c?'':c;renderIdeas();renderSidebar();})).join('');
+      if(cats.length)h+=`<h3>${space()&&space().kind==='client'?'From':'Kind of save'}</h3>`+cats.map(c=>row('dot',c,saves.filter(i=>i.category===c).length,hub.cat===c,()=>{hub.cat=hub.cat===c?'':c;renderIdeas();renderSidebar();})).join('');
     }
   }else if(pg==='messaging'){
     const inKind=hub.messages.filter(m=>!hub.msgKind||m.kind===hub.msgKind),inStat=hub.messages.filter(m=>m.status===hub.msgStatus);
@@ -160,7 +160,7 @@ function renderHome(){
   tb('t-prog').innerHTML=progress({posted:cnt('posted'),scheduled:cnt('scheduled'),draft:cnt('draft')});
 
   const saves=hub.items.filter(i=>i.kind==='save'&&i.status!=='archived');
-  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,i.creator?'@'+i.creator.replace(/^@/,''):i.category,`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div><div class="foot muted">${plural(saves.length,'save')}</div>`:quiet(isClient()?'Add posts and pictures you like.':'Posts you save and references you add show up here.');
+  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,i.creator?'@'+i.creator.replace(/^@/,''):i.category,`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div><div class="foot muted">${mixLine(saves)}</div>`:quiet(isClient()?'Add posts and pictures you like.':'Posts you save and references you add show up here.');
 
   const rank={editing:0,filming:1,next:2,idea:3};
   const film=openIdeas().filter(i=>!postOf(i)).sort((a,b)=>rank[a.status]-rank[b.status]||(a.film_order??1e9)-(b.film_order??1e9));
@@ -182,6 +182,8 @@ function renderHome(){
   on('f',f=>{go('inventory');activeFolder='all';pickFolder(f);});
   renderIg();
 }
+/* The mix a client wants, such as "How-to 12, Interview 4". */
+function mixLine(list){const m=mix(list).filter(([k])=>k!=='-').slice(0,3);return m.length?m.map(([k,v])=>escH(k)+' '+v.length).join(', '):plural(list.length,isClient()?'reference':'save');}
 function spark(rows){
   const y=rows.map(r=>r.followers),lo=Math.min(...y),hi=Math.max(...y);
   return `<svg class="spark foot" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${y.map((v,i)=>(100*i/(y.length-1)).toFixed(1)+','+(37-34*(v-lo)/((hi-lo)||1)).toFixed(1)).join(' ')}"/></svg>`;

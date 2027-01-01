@@ -1,7 +1,7 @@
 /* Content hub: Ideas, Messaging and Insights.
  * These live in their own tables (schema-v3.sql), one row per item. Claude and Muse add rows
  * through the connector, so nothing they do can overwrite the workspace saved by index.html. */
-const hub={items:[],insights:[],messages:[],syncs:[],subs:[],showList:false,state:'out',kind:'idea',account:'',status:'open',cat:'',q:'',msgKind:'',msgStatus:'new',insAcct:'',editing:null};
+const hub={items:[],insights:[],messages:[],syncs:[],subs:[],showList:false,state:'out',kind:'idea',account:'',status:'open',cat:'',q:'',msgKind:'',msgStatus:'new',insAcct:'',editing:null,rt:'',shown:60,sources:[]};
 const $=id=>document.getElementById(id);
 const escA=s=>escH(s==null?'':s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
@@ -29,21 +29,21 @@ async function fetchAll(table,order,cols='*'){
   }
 }
 let hubReq=0;
-async function hubLoad(){
+async function hubLoad(again){
   const req=++hubReq;
   if(!supabaseC||!authUser||!wsId){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'out'});hubRender();return;}
   if(isClient()){
-    try{const [items,insights]=await Promise.all([fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on')]);if(req===hubReq)Object.assign(hub,{items,insights,messages:[],syncs:[],subs:[],kind:'save',state:'ready'});}
+    try{const [all,insights,sources]=await Promise.all([fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on'),fetchAll('ref_sources','created_at')]);const items=all.filter(i=>i.status!=='archived');if(req===hubReq)Object.assign(hub,{items,insights,sources,messages:[],syncs:[],subs:[],kind:'save',state:'ready'});}
     catch(e){if(req!==hubReq)return;console.error(e);hub.state='error';}
-    if(req===hubReq)hubRender();return;
+    if(req===hubReq){hubRender();if(!again&&hub.state==='ready')refreshSources();}return;
   }
   if(RO){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'ro'});hubRender();return;}
   try{
-    const [items,insights,messages,subs,syncs]=await Promise.all([
-      fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on'),fetchAll('hub_messages','received_at'),fetchAll('hub_subscribers','created_at'),
+    const [items,insights,messages,subs,sources,syncs]=await Promise.all([
+      fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on'),fetchAll('hub_messages','received_at'),fetchAll('hub_subscribers','created_at'),fetchAll('ref_sources','created_at'),
       supabaseC.from('hub_syncs').select('*').eq('workspace_id',wsId).order('created_at',{ascending:false}).limit(10).then(r=>{if(r.error)throw r.error;return r.data;})]);
     if(req!==hubReq)return;
-    Object.assign(hub,{items,insights,messages,subs,syncs,state:'ready'});
+    Object.assign(hub,{items,insights,messages,subs,sources,syncs,state:'ready'});
   }catch(e){
     if(req!==hubReq)return;
     console.error(e);
@@ -51,7 +51,7 @@ async function hubLoad(){
     hub.state=(e.code==='PGRST205'||e.code==='42P01')?'setup':(hub.state==='ready'?'ready':'error');
     if(hub.state==='ready')toast('Could not refresh. Showing what was loaded before.');
   }
-  hubRender();
+  hubRender();if(!again&&hub.state==='ready')refreshSources();
 }
 function hubRender(){renderIdeas();renderMessages();renderInsights();renderCal();renderHome();renderSidebar();}
 function hubBlocked(el){
@@ -113,17 +113,22 @@ function renderIdeas(){
     body.querySelectorAll('.icard').forEach(b=>b.addEventListener('click',()=>openIdea(b.dataset.id)));
     return;
   }
-  body.innerHTML='<div class="rows">'+list.map(i=>{
+  const full=list;
+  if(hub.kind==='save'&&hub.rt!=='')list=list.filter(i=>(i.reel_type||'-')===hub.rt);
+  const more=list.length-hub.shown;list=list.slice(0,hub.shown);
+  body.innerHTML=(hub.kind==='save'?varietyHTML(full):'')+'<div class="rows">'+list.map(i=>{
     const u=safeUrl(i.url);
-    return `<div class="hrow" ${isClient()?'':'draggable="true" '}data-id="${i.id}"><div class="${safeUrl(i.image)?'withpic':''}">${safeUrl(i.image)?`<a href="${escA(i.image)}" target="_blank" rel="noopener noreferrer"><img src="${escA(i.image)}" alt="" loading="lazy"></a>`:''}<div><b>${escH(i.title)}</b><p>${escH(i.hook||i.body)}</p>
-      <div class="m">${escH([i.source==='client'&&!isClient()&&'From your client',i.url&&!i.creator&&i.source!=='muse'&&i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),i.creator&&'@'+i.creator.replace(/^@/,''),i.category,i.theme,i.folder].filter(Boolean).join(', '))}</div></div></div>
-      <div class="acts">${u?`<a class="btn sm" href="${escA(u)}" target="_blank" rel="noopener noreferrer">Open</a>`:''}
-      ${isClient()?`<button class="btn sm danger" data-a="drop" data-id="${i.id}">Remove</button>`:`<button class="btn sm" data-a="idea" data-id="${i.id}">Make an idea</button><button class="btn sm" data-a="hide" data-id="${i.id}">Archive</button>`}</div></div>`;}).join('')+'</div>';
+    return `<div class="hrow" ${isClient()?'':'draggable="true" '}data-id="${i.id}"><div class="${safeUrl(i.image)?'withpic':''}">${safeUrl(i.image)?`<a href="${escA(i.image)}" target="_blank" rel="noopener noreferrer"><img src="${escA(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`:''}<div><b>${escH(i.title)}</b><p>${escH(i.hook||i.body)}</p>
+      <div class="m">${escH([i.source==='client'&&!isClient()&&'From your client',i.url&&!i.creator&&i.source!=='muse'&&i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),i.creator&&'@'+i.creator.replace(/^@/,''),i.category,i.theme,...(i.tags||[]),i.folder].filter(Boolean).join(', '))}</div></div></div>
+      <div class="acts">${i.kind==='save'?`<select class="rt" data-rt="${i.id}" aria-label="Kind of reel for ${escA(i.title)}">${['',...new Set([...REEL_TYPES,i.reel_type].filter(Boolean))].map(t=>`<option value="${escA(t)}"${t===(i.reel_type||'')?' selected':''}>${escH(t||'Not sorted')}</option>`).join('')}</select>`:''}${u?`<a class="btn sm" href="${escA(u)}" target="_blank" rel="noopener noreferrer">Open</a>`:''}
+      ${isClient()?`<button class="btn sm danger" data-a="drop" data-id="${i.id}">Remove</button>`:`<button class="btn sm" data-a="idea" data-id="${i.id}">Make an idea</button><button class="btn sm" data-a="hide" data-id="${i.id}">Archive</button>`}</div></div>`;}).join('')+'</div>'+(more>0?`<button class="btn" id="refMore" style="margin:14px auto;display:block">Show ${Math.min(more,60)} more</button>`:'');
+  if(hub.kind==='save')wireVariety(body);
+  if($('refMore'))$('refMore').addEventListener('click',()=>{hub.shown+=60;renderIdeas();});
   dragItems(body);
   body.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{
     const i=hub.items.find(x=>x.id===b.dataset.id);
     if(b.dataset.a==='drop'){
-      if(confirm('Remove this reference?'))supabaseC.from('hub_items').delete().eq('id',i.id).then(({error})=>{if(error){fb('error');toast('That did not work. Try again.');return;}hub.items=hub.items.filter(x=>x!==i);fb('warning');hubRender();});
+      if(confirm('Remove this reference?'))supabaseC.rpc('drop_ref',{item:i.id}).then(({data,error})=>{if(error||!data){fb('error');toast('That did not work. Try again.');return;}hub.items=hub.items.filter(x=>x!==i);fb('warning');hubRender();});
       return;
     }
     if(b.dataset.a==='hide'){fb('warning');patchItem(i,{status:'archived'});}

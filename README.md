@@ -25,7 +25,7 @@ Vanilla HTML/CSS/JS, no build step. Persistence and auth via [Supabase](https://
 
 > The anon key is safe to commit — it's designed to be public. Row-level security means each account can only ever read/write its own workspace and its own media folder.
 
-5. For Ideas, Messaging and Insights, run [`schema-v2.sql`](schema-v2.sql), [`schema-v3.sql`](schema-v3.sql) and [`schema-v4.sql`](schema-v4.sql) the same way, in that order. v4 adds client spaces, invites and merged saving.
+5. For Ideas, Messaging and Insights, run [`schema-v2.sql`](schema-v2.sql), [`schema-v3.sql`](schema-v3.sql), [`schema-v4.sql`](schema-v4.sql) and [`schema-v5.sql`](schema-v5.sql) the same way, in that order. v4 adds client spaces, invites and merged saving.
 6. Before inviting clients: set up your own email sender in **Authentication → Emails → SMTP** (Supabase's built-in one only emails your own team, so password resets would not reach clients), add this site's address under **URL Configuration**, and turn on leaked password protection.
 
 **2. Run locally**
@@ -74,6 +74,14 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 - A client can add and edit posts, see progress and insights, and add references. They can't delete posts or see ideas, the board, folders, messages, the email list, posts marked "Hide this post from the client", or any other space. The database enforces this (`schema-v4.sql`).
 - Uploaded pictures can be opened by anyone who has the exact link. Deleting a space doesn't delete its uploaded files.
 - When you have several spaces, Claude has to name the space it works in. A Muse key works for one space only.
+
+## References
+
+- **Pinterest:** paste a public board. Mendia reads the board's own feed, which holds only the newest 25 or so pins. Secret boards can't be read.
+- **Google Drive:** paste a folder shared with "Anyone with the link". Pictures and videos come in, up to 400, two subfolders deep. This needs a free Google API key with the Drive API turned on, limited to that API, and saved as the function secret `GOOGLE_API_KEY`.
+- Boards and folders are checked again when someone opens the space, at most once every 12 hours.
+- **Instagram saves:** a client makes a key under **Add references** and gives it to their own Muse. That key can only add that person's references to that one space, and it stops working when they are removed.
+- Mendia makes a first guess at the kind of reel from the words. Claude can look at the pictures and sort properly with `unsorted_references` and `sort_references`. Anything a person sorted is left alone.
 
 ## Known limits / roadmap
 
