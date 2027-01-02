@@ -107,7 +107,7 @@ function renderIdeas(){
   const ready=hub.state==='ready';
   $('ideaTitle').textContent={idea:'Ideas',save:'Saves',trend:'Trends'}[hub.kind];
   $('ideaAcct').style.display=ready&&accounts().length>1?'':'none';$('ideaQ').style.display=ready?'':'none';
-  $('askPosts').hidden=!(ready&&hub.kind==='idea'&&useAI());
+  aiDraw();
   $('ideaAnn').textContent=ready?lastPull('ideas','saves','trends')+pullLate('saves'):'';
   if(hubBlocked(body))return;
   if(hub.kind==='trend'&&!can('trends')){body.innerHTML=premiumHTML();return;}
@@ -173,7 +173,7 @@ function openIdea(id,seed){
   const inCal=i&&postOf(i);
   $('hPost').style.display=i?'':'none';$('hPost').disabled=!!inCal;
   $('hPost').textContent=inCal?'Already in your posts':'Add to calendar';
-  $('hDel').style.display=i?'':'none';$('hScript').hidden=!(i&&useAI());
+  $('hDel').style.display=i?'':'none';hub.opened={};aiReset();aiDraw();
   $('hArch').style.display=i?'':'none';$('hArch').textContent=v.status==='archived'?'Restore':'Archive';
   $('hubOverlay').classList.add('on');if(!matchMedia('(pointer:coarse)').matches)$('hName').focus();
 }
@@ -199,7 +199,7 @@ async function deleteIdea(){
   if(error){console.error(error);fb('error');toast('That did not work. Try again.');return;}
   hub.items=hub.items.filter(x=>x!==i);closeIdea();fb('warning');hubRender();
 }
-/* ---------- Premium: trends next to what you saved, scripts and suggestions. Claude does the writing, through the connector ---------- */
+/* ---------- Premium: trends next to what you saved, scripts and suggestions. The writing is in ai.js ---------- */
 const premiumHTML=()=>`<div class="hub-empty"><b>Trends is part of Premium</b><p>${PREMIUM_LIST}</p><a class="btn" href="mailto:jae3njae@gmail.com?subject=Enfolio%20Premium">Ask about Premium</a></div>`;
 const words=i=>new Set([i.title,i.hook,i.body,i.theme].join(' ').toLowerCase().replace(/^checked .*$/gm,'').match(/[\p{L}\p{N}]{5,}/gu)||[]);
 const PLAIN_WORDS=new Set('about after again audio before being check could every first found instagram maybe other photo photos piece quick reels right sound their there these thing things think those through today under until using video videos wants where which while whole would yours'.split(' '));
@@ -212,8 +212,6 @@ function fits(t){
 const fitsHTML=t=>{const f=fits(t);return f.length?`<div class="m fits">From your saves: ${f.map(i=>`<button data-fit="${i.id}">${escH(i.title)}</button>`).join('')}</div>`:'';};
 function showSave(id){hub.kind='save';hub.cat='';hub.rt='';hub.shown=1e4;activeFolder='all';go('ideas');renderIdeas();renderSidebar();const r=document.querySelector(`.hrow[data-id="${id}"]`);if(r){r.scrollIntoView({block:'center'});FB.move(r,'settle');}}
 const forClaude=()=>`In my Enfolio connector, in the space "${space().name}", `;
-$('hScript').addEventListener('click',async()=>{const i=await saveIdea();if(i)copyText(forClaude()+`open the idea "${i.title}" (id ${i.id}) and write its script: a hook for the first two seconds, a shot list with what I say or show in each shot, and a caption. Look at my saves and recent posts first so it sounds like me. Show me the script, then save it to that idea with update_item.`,'Paste this into Claude');});
-$('askPosts').addEventListener('click',()=>copyText(forClaude()+`suggest 5 posts for the next two weeks. Start from my saved folders, my newest trends and the posts that did best in my insights. Don't repeat anything in my calendar or ideas. For each, give a title, a hook, the format, why it fits and a date, and save them with save_items as ideas with a planned_date.`,'Paste this into Claude'));
 /* The idea becomes a normal Enfolio post, linked back by hubId. */
 async function ideaToPost(){
   const i=await saveIdea();

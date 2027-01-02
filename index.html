@@ -245,6 +245,7 @@
     <div class="setrow" id="inviteRow" hidden><div><b>Client access</b></div><button class="btn sm" onclick="openInvite()">Invite</button></div>
     <div class="setrow" id="planRow" hidden><div><b>Plan</b><span class="muted" id="planName"></span></div><button class="btn sm" id="planSee">See Premium</button></div>
     <div class="setrow" id="mgrRow" hidden><div><b>Manager</b><span class="muted" id="mgrName"></span></div><button class="btn sm" id="mgrBtn"></button></div>
+    <div class="setrow" id="aiRow" hidden><div><b>AI</b><span class="muted" id="aiState"></span></div><button class="btn sm" id="aiBtn">Turn on</button></div>
     <div class="setrow" id="conRow"><div><b>Claude and Muse</b></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
     <div class="setrow"><div><label for="igInput"><b>Instagram on your homepage</b></label></div><input class="hub-sel" id="igInput" placeholder="@one, @two" style="width:210px"></div>
     <div class="setrow" id="shareRow"><div><b>View-only link</b></div><button class="btn sm" id="shareBtn">Get link</button></div>
@@ -259,7 +260,8 @@
 <!-- ============ IDEA MODAL (hub.js) ============ -->
 <div class="overlay" id="hubOverlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hTitle">
-    <div class="mhead" style="margin-bottom:16px"><h2 id="hTitle">Idea</h2></div>
+    <div class="mhead" style="margin-bottom:16px"><h2 id="hTitle">Idea</h2><button class="btn sm" id="hScript" hidden>Write script</button></div>
+    <div id="hAi" class="ainote" role="status" hidden></div>
     <div class="field"><label class="lab" for="hName">Title</label><input id="hName" maxlength="300"></div>
     <div class="field"><label class="lab" for="hHook">Hook</label><input id="hHook" maxlength="500"></div>
     <div class="two">
@@ -277,7 +279,6 @@
     <div class="mact" style="flex-wrap:wrap;margin-top:8px">
       <button class="btn" id="hArch" onclick="archiveIdea()">Archive</button>
       <button class="btn danger" id="hDel" onclick="deleteIdea()">Delete</button>
-      <button class="btn" id="hScript" hidden>Write script</button>
       <button class="btn" id="hPost" onclick="ideaToPost()">Add to calendar</button>
       <div class="sp"></div>
       <button class="btn" onclick="closeIdea()">Cancel</button>
@@ -1612,6 +1613,7 @@ async function storeFile(f){
 }
 
 </script>
+<script src="ai.js"></script>
 <script src="hub.js"></script>
 <script src="home.js"></script>
 <script src="spaces.js"></script>

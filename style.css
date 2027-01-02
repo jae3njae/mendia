@@ -551,3 +551,9 @@ a.btn{text-decoration:none}
   .btn.sm,.seg button{min-height:38px}.pagehead .btn,.homehead .btn,.pagehead input,.pagehead select{min-height:42px}
   .tile .go,.tile button.go{min-height:36px}
 }
+/* ---------- AI ---------- */
+#hubOverlay .mhead{display:flex;justify-content:space-between;align-items:center}#spaceBody p a{color:inherit;text-decoration:underline}
+.ainote{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--sub);border-radius:14px;padding:12px 14px;margin-bottom:8px}.ainote[hidden]{display:none}.ainote span{flex:1}
+.aiposts label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--hair);cursor:pointer}.aiposts label>span{flex:1;min-width:0;overflow-wrap:anywhere}.aiposts label span span,.aiposts b{display:block}
+.aiposts input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--accent)}
+body:has(#hubOverlay.on) #spaceOverlay{z-index:90}

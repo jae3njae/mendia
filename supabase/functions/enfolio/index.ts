@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@4";
+import { AiRequest, runAi } from "./ai.ts";
 import { parseSource, picture, Problem, readSource, REEL_TYPES, type Source } from "./references.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -564,6 +565,21 @@ async function deleteAccount(req: Request) {
   return out({ ok: true });
 }
 
+async function ai(req: Request) {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const out = (b: unknown, status = 200) => json(b, status, { ...CORS, "cache-control": "no-store" });
+  if (req.method !== "POST") return out({ error: "method not allowed" }, 405);
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: who } = await db.auth.getUser(token);
+  if (!who?.user) return out({ error: "Log in again." }, 401);
+  const claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  if (claims.client_id) return out({ error: "not allowed" }, 403);        // only Enfolio itself, not an app signed in for you
+  const b = AiRequest.safeParse(await req.json().catch(() => null));
+  if (!b.success) return out({ error: "Give the idea a title first, and keep it short." }, 400);
+  const [body, status] = await runAi(db, token, who.user.id, b.data);
+  return out(body, status);
+}
+
 async function references(req: Request) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const out = (b: unknown, status = 200) => json(b, status, CORS);
@@ -624,6 +640,9 @@ async function references(req: Request) {
 Deno.serve(async (req) => {
   if (new URL(req.url).pathname.endsWith("/references")) {
     try { return await references(req); } catch (e) { console.error(e); return json({ error: "Something went wrong. Try again." }, 500, CORS); }
+  }
+  if (new URL(req.url).pathname.endsWith("/ai")) {
+    try { return await ai(req); } catch { console.error("ai route failed"); return json({ error: "Something went wrong. Try again." }, 500, CORS); }
   }
   if (new URL(req.url).pathname.endsWith("/account/delete")) {
     try { return await deleteAccount(req); } catch (e) { console.error(e); return json({ error: "That did not finish. Try again." }, 500, CORS); }

@@ -261,6 +261,7 @@ function updateSpaceUI(){
   const own=s&&s.role==='owner';
   $('spaceRow').hidden=!own;$('setAdd').hidden=!canManage;$('inviteRow').hidden=!(own&&s.kind==='client');$('shareRow').style.display=own&&s.kind==='own'?'':'none';
   $('conRow').hidden=!s||isClient()||RO;
+  if(ai.ws!==wsId||!s)aiLoad();else aiDraw();
   $('planRow').hidden=!(own&&me.account&&!me.manager);if(s)$('planName').textContent=s.plan==='free'?'Free':'Premium';$('planSee').hidden=!s||s.plan!=='free';
   // A creator adds or removes their manager. The manager can also leave.
   const mgd=s&&s.role==='manager',mine=own&&s.kind==='own'&&!me.manager&&me.managers.length;
