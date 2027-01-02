@@ -21,17 +21,18 @@
 <div class="app">
   <nav class="rail" aria-label="Pages">
     <button class="logo" id="spaceBtn" disabled>E</button>
-    <button class="tab" data-page="clients" id="tabClients" aria-label="People" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tx">People</span></button>
+    <button class="tab sub" data-page="clients" id="tabClients" aria-label="People" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tx">People</span></button>
     <button class="tab on" data-page="home" aria-label="Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="tx">Home</span></button>
     <button class="tab" data-page="ideas" aria-label="Ideas"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg><span class="tx">Ideas</span></button>
     <button class="tab" data-page="calendar" aria-label="Calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="tx">Calendar</span></button>
     <button class="tab" data-page="messaging" aria-label="Messaging"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tx">Messaging</span><span class=n id=msgCount></span></button>
-    <button class="tab" data-page="insights" aria-label="Insights"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span class="tx">Insights</span></button>
-    <button class="tab" data-page="inventory" aria-label="Posts"><svg class="ic" aria-hidden="true"><use href="#i-posts"/></svg><span class="tx">Posts</span></button>
-    <button class="tab" data-page="canvas" aria-label="Brainstorm"><svg class="ic" aria-hidden="true"><use href="#i-board"/></svg><span class="tx">Brainstorm</span></button>
+    <button class="tab sub" data-page="insights" aria-label="Insights"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span class="tx">Insights</span></button>
+    <button class="tab sub" data-page="inventory" aria-label="Posts"><svg class="ic" aria-hidden="true"><use href="#i-posts"/></svg><span class="tx">Posts</span></button>
+    <button class="tab sub" data-page="canvas" aria-label="Brainstorm"><svg class="ic" aria-hidden="true"><use href="#i-board"/></svg><span class="tx">Brainstorm</span></button>
     <div class="sp"></div>
     <div id="syncTok" role="status" style="display:none"></div>
-    <button class="tab" id="setBtn" onclick="openSettings()" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="tx">Settings</span></button>
+    <button class="tab" id="moreBtn" aria-label="More pages" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg><span class="tx">More</span></button>
+    <button class="tab sub" id="setBtn" onclick="openSettings()" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="tx">Settings</span></button>
   </nav>
   <aside class="side" id="side" aria-label="Filters and folders" hidden></aside>
 <main class="stage">
@@ -44,7 +45,7 @@
       <h1 id="ideaTitle">Ideas</h1><div class="ann" id="ideaAnn"></div><div class="sp"></div>
       <select class="hub-sel" id="ideaAcct" aria-label="Account"></select>
       <input class="hub-sel" id="ideaQ" type="search" placeholder="Search" aria-label="Search">
-      <button class="btn refadd" onclick="openRefs()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add references</button>
+      <button class="btn refadd" onclick="openRefs()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Add references</button>
       <button class="btn" id="askPosts" hidden><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>Suggest posts</button>
       <button class="btn primary" onclick="openIdea()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New idea</button>
     </div>
@@ -369,6 +370,7 @@ function go(page){
   if(page!==currentPage&&activeFolder!=='all'){activeFolder='all';renderInventory();renderIdeas();}
   currentPage=page;
   document.querySelectorAll('.tab[data-page]').forEach(x=>{const on=x.dataset.page===page;x.classList.toggle('on',on);on?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current');});
+  document.getElementById('moreBtn').classList.toggle('on',!!document.querySelector('.tab.sub.on'));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+page));
   if(page==='canvas')renderCanvas();
   if(page==='clients')loadOverview();
@@ -377,6 +379,11 @@ function go(page){
   try{history.replaceState({},'',location.pathname+location.search+(page==='home'?'':'#'+page));}catch(e){}
 }
 document.querySelectorAll('.tab[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+// On a phone the menu shows four pages, and More opens the rest above them.
+function openMore(on){const r=document.querySelector('.rail');r.classList.toggle('open',on);document.getElementById('moreBtn').setAttribute('aria-expanded',on);}
+document.getElementById('moreBtn').addEventListener('click',()=>openMore(!document.querySelector('.rail').classList.contains('open')));
+document.addEventListener('click',e=>{if(!e.target.closest('#moreBtn'))openMore(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')openMore(false);});
 
 /* =================== SHARED COVER =================== */
 function monogram(t){return t.replace(/^Saved:\s*/i,'').trim().charAt(0).toUpperCase()||'·';}
@@ -717,7 +724,7 @@ function openModal(ctx){
   document.getElementById('mDelete').style.display=(edit&&!modalRO)?'':'none';
   document.getElementById('mSave').textContent=edit?'Save':'Save';
   document.getElementById('overlay').classList.add('on');
-  document.getElementById('fTitle').focus();
+  if(!matchMedia('(pointer:coarse)').matches)document.getElementById('fTitle').focus();
 }
 function closeModal(){document.getElementById('overlay').classList.remove('on');}
 document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});

@@ -175,7 +175,7 @@ function openIdea(id,seed){
   $('hPost').textContent=inCal?'Already in your posts':'Add to calendar';
   $('hDel').style.display=i?'':'none';$('hScript').hidden=!(i&&useAI());
   $('hArch').style.display=i?'':'none';$('hArch').textContent=v.status==='archived'?'Restore':'Archive';
-  $('hubOverlay').classList.add('on');$('hName').focus();
+  $('hubOverlay').classList.add('on');if(!matchMedia('(pointer:coarse)').matches)$('hName').focus();
 }
 function closeIdea(){$('hubOverlay').classList.remove('on');hub.editing=null;}
 const normAcct=a=>a.trim()?'@'+a.trim().replace(/^@+/,'').toLowerCase():'';

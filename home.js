@@ -141,7 +141,7 @@ function buildHome(){
 function renderHome(){
   if(!$('homeDate'))buildHome();
   const now=new Date(),today=fmtKey(now),tb=c=>document.querySelector('#page-home .'+c+' .tb'),ready=hub.state==='ready';
-  $('homeDate').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+  $('homeDate').textContent=now.toLocaleDateString([],{weekday:innerWidth<=760?'short':'long',month:'long',day:'numeric'});
   const line=(t,right,attr,pic)=>`<button class="up" ${attr}>${pic||''}<span class="t">${escH(t)}</span><span class="muted">${escH(right||'')}</span></button>`;
   const quiet=t=>`<p class="muted">${t}</p>`,none=(ic,t)=>`<div class="tnone" role="img" aria-label="${t}">${icon(ic)}</div>`;
   const off={loading:'Loading.',out:'Log in to see this.',setup:'One database step is left.',ro:'Only the owner can see this.',error:'Could not load. Check your connection.'}[hub.state];
