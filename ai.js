@@ -67,7 +67,7 @@ async function writeScript(){
   if(d.error){say(d.error);return;}
   const now=Object.fromEntries(AI_FIELDS.map(f=>[f,$(f).value]));                          // what they typed while waiting comes back with Undo
   $('hHook').value=d.hook;$('hBeats').value=d.shots.join('\n');$('hBody').value=d.caption;
-  aiNote('Written by AI, so check it first. Nothing is saved until you press Save.',now);fb('success');$('hAi').scrollIntoView({block:'nearest'});
+  aiNote('Nothing is saved until you press Save.',now);fb('success');$('hAi').scrollIntoView({block:'nearest'});
 }
 document.getElementById('hScript').addEventListener('click',writeScript);
 
@@ -81,7 +81,7 @@ async function suggestPosts(){
   if(!$('aiWait')||ws!==wsId)return;
   if(d.error||!d.posts.length){fb('error');$('aiWait').textContent=d.error||'Nothing came back. Try again.';return;}
   fb('success');
-  $('spaceBody').innerHTML=`<h2 id="spaceTitle">Suggested posts</h2><p class="muted" style="margin:4px 0 12px">Written by AI, so check them first. Only the ones you add are saved.</p><div class="aiposts">${d.posts.map((p,n)=>`<label><input type="checkbox" value="${n}" checked><span><b>${escH(p.title)}</b><span>${escH(p.hook)}</span><span class="muted">${escH([p.format,p.date&&aiDay(p.date),p.folder].filter(Boolean).join(' · '))}</span><span class="muted">${escH(p.why)}</span></span></label>`).join('')}</div>
+  $('spaceBody').innerHTML=`<h2 id="spaceTitle">Suggested posts</h2><p class="muted" style="margin:4px 0 12px">Only the ones you add are saved.</p><div class="aiposts">${d.posts.map((p,n)=>`<label><input type="checkbox" value="${n}" checked><span><b>${escH(p.title)}</b><span>${escH(p.hook)}</span><span class="muted">${escH([p.format,p.date&&aiDay(p.date),p.folder].filter(Boolean).join(' · '))}</span><span class="muted">${escH(p.why)}</span></span></label>`).join('')}</div>
     <div class="mact"><div class="sp"></div><button class="btn" onclick="closePanel()">Close</button><button class="btn primary" id="aiAdd"></button></div>`;
   const on=()=>[...$('spaceBody').querySelectorAll('input:checked')].map(c=>d.posts[c.value]),btn=$('aiAdd'),count=()=>{const n=on().length;btn.textContent=n?'Add '+plural(n,'idea'):'Add ideas';btn.disabled=!n;};
   $('spaceBody').querySelectorAll('input').forEach(c=>c.addEventListener('change',()=>{fb('tap');count();}));count();
