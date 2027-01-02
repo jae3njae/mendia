@@ -1,4 +1,4 @@
-/* Mendia: three color themes (Settings > Colors) over one layout. */
+/* Enfolio: three color themes (Settings > Colors) over one layout. */
 :root{
   --t-s:13px; --t:15px; --t-l:18px; --t-xl:26px; --t-xxl:40px; --head:"Mona Sans",Montserrat,sans-serif;
   --panel:#FFFFFF; --r:12px; --R:20px; --mono:"Space Mono",ui-monospace,monospace; --spring:cubic-bezier(.3,1.5,.5,1);

@@ -25,7 +25,7 @@ function wireVariety(body){
     row.insertAdjacentHTML('beforeend',`<div class="pv"><iframe src="https://www.instagram.com/${b.dataset.pv}/embed/" title="Instagram post" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>`);
   }));
   body.querySelectorAll('.vtile').forEach(b=>b.addEventListener('click',()=>{hub.rt=hub.rt===b.dataset.k?'':b.dataset.k;hub.shown=60;fb('selection');renderIdeas();}));
-  if($('askClaude'))$('askClaude').addEventListener('click',()=>copyText(`In my Mendia connector, sort the references in the space "${space().name}". Call unsorted_references, look at each picture and its words, then call sort_references with the kind of reel, topic and style. Repeat until none are left. Then tell me the variety of reels this space is after, and how many of each.`));
+  if($('askClaude'))$('askClaude').addEventListener('click',()=>copyText(`In my Enfolio connector, sort the references in the space "${space().name}". Call unsorted_references, look at each picture and its words, then call sort_references with the kind of reel, topic and style. Repeat until none are left. Then tell me the variety of reels this space is after, and how many of each.`));
   body.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',async()=>{
     if(!confirm('Stop following this? What it already brought in stays.'))return;
     const {error}=await supabaseC.from('ref_sources').delete().eq('id',b.dataset.src);
@@ -43,15 +43,15 @@ function wireVariety(body){
 
 /* ---------- bringing a collection in ---------- */
 async function callRefs(body){
-  const {data,error}=await supabaseC.functions.invoke('mendia/references',{body});
+  const {data,error}=await supabaseC.functions.invoke('enfolio/references',{body});
   if(!error)return data;
   let t='';try{t=(await error.context.json()).error;}catch(e){}
-  return {error:t||'Could not reach Mendia. Try again.'};
+  return {error:t||'Could not reach Enfolio. Try again.'};
 }
 const sourceFields=()=>`<div class="field"><label class="lab" for="srcLink">Pinterest board or Google Drive folder</label><div class="srcrow"><input id="srcLink" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste a link"><button type="button" class="btn" id="srcAdd">Bring it in</button></div>
     <span class="muted">A Pinterest board must be public. A Drive folder must be shared with Anyone with the link, so anyone who has that link can open it.</span></div>
   <div class="gmsg" id="srcMsg" role="status"></div><div id="srcList"></div>
-  ${isClient()?`<details class="help" id="musebox"><summary>Instagram saves, with Muse</summary><p>Muse is Meta's assistant. It can read the posts you saved on Instagram and add them here every week. You need to be 18 or older, in a country that has Muse, and Meta asks for a payment card even for the free plan.</p><p>Instagram has no saves-only permission. Connecting it lets Muse reach more of your account than your saves. The message below asks Muse to read only your saves, and your Mendia key only accepts references.</p>
+  ${isClient()?`<details class="help" id="musebox"><summary>Instagram saves, with Muse</summary><p>Muse is Meta's assistant. It can read the posts you saved on Instagram and add them here every week. You need to be 18 or older, in a country that has Muse, and Meta asks for a payment card even for the free plan.</p><p>Instagram has no saves-only permission. Connecting it lets Muse reach more of your account than your saves. The message below asks Muse to read only your saves, and your Enfolio key only accepts references.</p>
     <ol><li>Set up Muse and connect your Instagram in Accounts Center.</li><li>Send Muse the message below.</li><li>Muse opens its secure page. Paste your key there, never in the chat.</li></ol>
     <div class="codebox" id="museMsg"></div><div class="mact" style="margin:8px 0 12px"><button type="button" class="btn sm" id="museCopy">Copy message</button><button type="button" class="btn sm" id="museKey">Make my key</button><button type="button" class="btn sm danger" id="museOff" hidden>Turn off my key</button></div><div class="codebox" id="museKeyBox" hidden></div><p class="muted" id="museState"></p></details>`
    :space()&&space().kind==='client'?'<p class="muted" style="margin-bottom:12px">Your client can also connect their Instagram saves from their own login.</p>':''}

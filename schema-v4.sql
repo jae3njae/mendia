@@ -1,4 +1,4 @@
--- Mendia v4: client spaces, private invites and onboarding. Run after schema-v3.sql. Safe to run again.
+-- Enfolio v4: client spaces, private invites and onboarding. Run after schema-v3.sql. Safe to run again.
 -- Each client is its own workspace, so posts, messages, insights and email lists never mix.
 
 -- ---------- spaces ----------

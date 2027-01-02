@@ -1,4 +1,4 @@
--- Mendia v3: content hub (ideas, saves, trends, insights, inbox) and connector access.
+-- Enfolio v3: content hub (ideas, saves, trends, insights, inbox) and connector access.
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Only adds new tables. Your existing workspaces, posts and media are not touched.
 -- Safe to run again.
@@ -33,7 +33,7 @@ create table if not exists public.hub_items (
   film_order numeric,
   planned_date date,
   source text not null default 'you',        -- you, claude, muse
-  edited boolean not null default false,     -- edited in Mendia, so automatic pulls leave it alone
+  edited boolean not null default false,     -- edited in Enfolio, so automatic pulls leave it alone
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, kind, external_id)
@@ -150,7 +150,7 @@ create policy hub_syncs_owner on public.hub_syncs for select to authenticated
   using (public.owns_workspace(workspace_id));
 
 -- client_id is only present when an outside app signed in for you, so a
--- connected app can't create or read keys. Only you can, inside Mendia.
+-- connected app can't create or read keys. Only you can, inside Enfolio.
 drop policy if exists connector_tokens_owner on public.connector_tokens;
 create policy connector_tokens_owner on public.connector_tokens for all to authenticated
   using (public.owns_workspace(workspace_id) and (auth.jwt() ->> 'client_id') is null)

@@ -1,4 +1,4 @@
--- Mendia v6: who can take on clients, and deleting an account. Run after schema-v5.sql. Safe to run again.
+-- Enfolio v6: who can take on clients, and deleting an account. Run after schema-v5.sql. Safe to run again.
 
 -- ---------- only managers can have client spaces ----------
 -- Add a manager by hand, in the SQL editor: insert into public.managers select id from auth.users where email = '...';

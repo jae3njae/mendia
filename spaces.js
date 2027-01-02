@@ -19,8 +19,8 @@ function authError(e){
   if(c==='weak_password'||/password should/i.test(m))return 'Choose a longer or less common password.';
   if(/rate limit|too many/i.test(m)||e.status===429)return 'Too many tries. Wait a few minutes and try again.';
   if(c==='same_password')return 'Choose a password you haven\'t used here before.';
-  if(c==='email_address_not_authorized')return 'Mendia can\'t email that address yet. Ask the person who invited you for help.';
-  return /fetch|network/i.test(m)?'Could not reach Mendia. Check your connection.':'That did not work. Try again.';
+  if(c==='email_address_not_authorized')return 'Enfolio can\'t email that address yet. Ask the person who invited you for help.';
+  return /fetch|network/i.test(m)?'Could not reach Enfolio. Check your connection.':'That did not work. Try again.';
 }
 function openAuth(mode){
   if(!supabaseC){toast('Saving is not set up. Add your Supabase details to config.js.');return;}
@@ -28,7 +28,7 @@ function openAuth(mode){
   const up=gateMode==='up',inv=pendingInvite&&inviteName;
   const email=$('gEmail')?$('gEmail').value:'';
   gate(`${inv?`<p class="ginv">You're invited to <b>${escH(inviteName)}</b></p>`:''}
-    <h1 id="gateTitle">${up?'Create your account':'Log in to Mendia'}</h1>
+    <h1 id="gateTitle">${up?'Create your account':'Log in to Enfolio'}</h1>
     ${inv?'<p class="muted">See what is planned for your Instagram and share what you like.</p>':''}
     <form id="gForm" novalidate>
       <div class="field"><label class="lab" for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" value="${escA(email)}"></div>
@@ -58,7 +58,7 @@ async function doAuth(e){
     fb('success');               // onAuthStateChange takes it from here
   }catch(err){b.disabled=false;gateMsg(authError(err));}
 }
-const TERMS='2027-01-01';         // the date on terms.html, saved with each new account
+const TERMS='2027-01-02';         // the date on terms.html, saved with each new account
 const homeUrl=()=>location.origin+location.pathname;
 function openReset(email){
   gate(`<h1 id="gateTitle">Reset your password</h1><p class="muted">We'll email you a link to choose a new one.</p>
@@ -103,7 +103,7 @@ async function initCloud(){
     }
     // Supabase asks that its own calls never run inside this callback, so the work starts just after it.
     supabaseC.auth.onAuthStateChange((ev,session)=>setTimeout(()=>onAuth(ev,session&&session.user||null),0));
-  }catch(e){console.error(e);setSync('CLOUD UNAVAILABLE');updateAuthUI();gate('<h1>Could not reach Mendia</h1><p class="muted">Check your connection, then try again.</p><button class="btn primary wide" onclick="location.reload()">Try again</button>');}
+  }catch(e){console.error(e);setSync('CLOUD UNAVAILABLE');updateAuthUI();gate('<h1>Could not reach Enfolio</h1><p class="muted">Check your connection, then try again.</p><button class="btn primary wide" onclick="location.reload()">Try again</button>');}
 }
 function onAuth(ev,u){
   const before=authUser&&authUser.id;
@@ -165,12 +165,14 @@ async function enter(want){
   if(!await selectWorkspace(id))return;
   if(!space().onboarded)openSetup();else if(top)go('clients');
 }
-let canManage=false;               // only managers can add clients; the database checks this too
+let canDelete=false,canManage=false;               // only managers can add clients; the database checks this too
 async function refreshWsList(){
   const {data,error}=await supabaseC.rpc('my_spaces');
   if(error){console.error(error);return false;}
   wsList=data;
-  const m=await supabaseC.rpc('can_manage');canManage=!m.error&&m.data===true;
+  const m=await supabaseC.rpc('can_manage');
+  const old=m.error&&m.error.code==='PGRST202';   // schema-v6.sql has not been run yet
+  canManage=!!old||m.data===true;canDelete=!old;$('delRow').hidden=!(authUser&&canDelete);
   return true;
 }
 async function createSpace(name,kind){
@@ -201,7 +203,7 @@ async function selectWorkspace(id){
 }
 function updateAuthUI(){
   $('authBtn').textContent=authUser?'Log out':'Log in';
-  $('delRow').hidden=!authUser;
+  $('delRow').hidden=!(authUser&&canDelete);
   $('setWho').textContent=authUser?authUser.email:'Not logged in, so nothing is saved';
 }
 $('authBtn').addEventListener('click',async()=>{
@@ -212,13 +214,13 @@ $('authBtn').addEventListener('click',async()=>{
 });
 
 /* ---------- switching spaces ---------- */
-const initial=n=>([...String(n||'M').trim()][0]||'M').toUpperCase();
+const initial=n=>([...String(n||'E').trim()][0]||'E').toUpperCase();
 const hasClients=()=>wsList.some(w=>w.role==='owner'&&w.kind==='client');
 function updateSpaceUI(){
   $('tabClients').hidden=!hasClients();if(!hasClients()&&currentPage==='clients')go('home');
   const s=space(),b=$('spaceBtn');
-  b.textContent=s&&wsList.length>1?initial(s.name):'M';
-  b.setAttribute('aria-label',s?'Space: '+s.name+'. Switch space':'Mendia');
+  b.textContent=s&&wsList.length>1?initial(s.name):'E';
+  b.setAttribute('aria-label',s?'Space: '+s.name+'. Switch space':'Enfolio');
   b.disabled=!s;
   const h=$('homeSpace');if(h){h.hidden=!s||(isClient()&&wsList.length<2);h.firstElementChild.textContent=s?s.name:'';}
   const own=s&&s.role==='owner';
@@ -332,7 +334,7 @@ function openDeleteAccount(){
   $('daForm').addEventListener('submit',async e=>{
     e.preventDefault();const password=$('daPass').value;if(!password){bad('Enter your password.');return;}
     $('daGo').disabled=$('daKeep').disabled=true;$('daMsg').textContent='';
-    let err='Could not reach Mendia. Check your connection.';
+    let err='Could not reach Enfolio. Check your connection.';
     try{
       const {data}=await supabaseC.auth.getSession();
       const r=await fetch(connectorUrl()+'/account/delete',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session.access_token},body:JSON.stringify({password})});
@@ -381,13 +383,13 @@ function drawSetup(){
   const foot=(go,skip='Skip')=>`<div class="gmsg" id="gMsg" role="alert"></div><div class="mact">${step>first?'<button class="btn" type="button" id="sBack">Back</button>':''}<div class="sp"></div><button class="btn" type="button" id="sSkip">${skip}</button><button class="btn primary" id="sGo">${go}</button></div>`;
   if(step===0)gate(head('Name your space',(canManage?'This is where your own accounts live. You can add a separate space for each client later.':'This is where your posts, ideas and numbers live.'))+`<form id="gForm"><div class="field"><label class="lab" for="sName">Name</label><input id="sName" maxlength="60" value="${s.name==='My space'?'':escA(s.name)}" placeholder="Your name or studio"></div>${foot('Next')}</form>`);
   if(step===1){
-    gate(head(`Connect ${who} Instagram`,'Add the username and Mendia shows the live profile. Nobody needs to share a password.')+`<form id="gForm"><div class="field"><label class="lab" for="sIg">Instagram username</label><input id="sIg" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@username" value="${escA((s.instagram||[]).map(h=>'@'+h).join(', '))}"><span class="muted">Up to 3, separated by commas. The account must be public.</span></div>
+    gate(head(`Connect ${who} Instagram`,'Add the username and Enfolio shows the live profile. Nobody needs to share a password.')+`<form id="gForm"><div class="field"><label class="lab" for="sIg">Instagram username</label><input id="sIg" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@username" value="${escA((s.instagram||[]).map(h=>'@'+h).join(', '))}"><span class="muted">Up to 3, separated by commas. The account must be public.</span></div>
       <div class="igbox mini-ig" id="sPrev"></div>${accessHelp(s)}${foot('Next')}</form>`);
     const prev=()=>{const h=$('sIg').value.split(',').map(cleanHandle).filter(Boolean)[0];if($('sPrev').dataset.h===(h||''))return;$('sPrev').dataset.h=h||'';$('sPrev').innerHTML=h?igFrame(h):'<div class="wait">The profile will show here.</div>';};
     let pt;$('sIg').addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(()=>{if($('sIg'))prev();},700);});prev();
   }
   if(step===2){
-    gate(head(isClient()?'Show us what you like':'Add references',isClient()?'Bring in a whole board, folder or your Instagram saves. Mendia sorts them by kind of reel.':'Bring in a whole board or folder. Mendia sorts everything by kind of reel.')+`<form id="gForm" class="wide">${sourceFields()}${foot('Finish')}</form>`);
+    gate(head(isClient()?'Show us what you like':'Add references',isClient()?'Bring in a whole board, folder or your Instagram saves. Enfolio sorts them by kind of reel.':'Bring in a whole board or folder. Enfolio sorts everything by kind of reel.')+`<form id="gForm" class="wide">${sourceFields()}${foot('Finish')}</form>`);
     wireSources();
   }
   $('sSkip').addEventListener('click',()=>nextStep(false));

@@ -1,4 +1,4 @@
--- Mendia v5: whole collections of references. Run after schema-v4.sql. Safe to run again.
+-- Enfolio v5: whole collections of references. Run after schema-v4.sql. Safe to run again.
 -- A space can follow Pinterest boards and Google Drive folders, and a client's own Muse can add their Instagram saves.
 
 alter table public.hub_items add column if not exists reel_type text not null default '' check (length(reel_type) <= 40);

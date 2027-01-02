@@ -1,4 +1,4 @@
--- Mendia v2: share links. Run after schema.sql. Safe to run again.
+-- Enfolio v2: share links. Run after schema.sql. Safe to run again.
 alter table public.workspaces add column if not exists share_token text unique default encode(gen_random_bytes(9), 'hex');
 
 create table if not exists public.workspace_members (

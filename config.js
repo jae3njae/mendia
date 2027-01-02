@@ -1,4 +1,4 @@
-/* Mendia — Supabase configuration
+/* Enfolio — Supabase configuration
  *
  * 1. Create a project at https://supabase.com
  * 2. Project Settings → API → copy "Project URL" and "anon public" key below

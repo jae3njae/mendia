@@ -87,7 +87,7 @@ const plain = (s: string) => unescape(s.replace(/<[^>]*>/g, " ")).replace(/\s+/g
 
 async function readPinterest(s: Source): Promise<{ label: string; items: Found[] }> {
   const [user, board] = s.ref.split("/").map(encodeURIComponent);
-  const r = await get(`${PIN}/${user}/${board}.rss`, { "user-agent": "Mendia/1.0 (feed reader)", accept: "application/rss+xml, application/xml" });
+  const r = await get(`${PIN}/${user}/${board}.rss`, { "user-agent": "Enfolio/1.0 (feed reader)", accept: "application/rss+xml, application/xml" });
   const xml = r.status === 200 ? r.text() : "";
   if (!/<rss[\s>]/i.test(xml)) throw new Problem(r.status === 404 || r.status < 400 ? "Could not read that board. Make sure it is public, not secret." : "Pinterest would not open that board right now. Try again later.");
   const label = plain(tag(xml.split(/<item>/i)[0], "title")) || s.ref.split("/")[1];
@@ -103,7 +103,7 @@ async function readPinterest(s: Source): Promise<{ label: string; items: Found[]
 
 type DFile = { id: string; name: string; mimeType: string; resourceKey?: string; description?: string };
 async function readDrive(s: Source): Promise<{ label: string; items: Found[] }> {
-  if (!DRIVE_KEY) throw new Problem("Google Drive is not set up in Mendia yet. Ask the person who runs this space.");
+  if (!DRIVE_KEY) throw new Problem("Google Drive is not set up in Enfolio yet. Ask the person who runs this space.");
   const keys = new Map<string, string>(); if (s.resource_key) keys.set(s.ref, s.resource_key);
   const ask = async (path: string, id: string) => {
     const h: Record<string, string> = { "x-goog-api-key": DRIVE_KEY };

@@ -1,4 +1,4 @@
--- Mendia — Supabase schema
+-- Enfolio — Supabase schema
 -- Run this once in the Supabase SQL editor (Dashboard → SQL Editor → New query).
 -- Same conventions as EnString: a `workspaces` table keyed by `owner`,
 -- with all state in a jsonb `data` column, plus a public `media` bucket.
@@ -9,7 +9,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.workspaces (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users(id) on delete cascade,
-  name text not null default 'Mendia',
+  name text not null default 'My space',
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );

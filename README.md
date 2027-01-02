@@ -1,4 +1,4 @@
-# Mendia
+# Enfolio
 
 Instagram content workflow for creatives who collect references.
 **Brainstorm → Plan → Review**, in one loop:
@@ -48,17 +48,17 @@ python3 -m http.server 8000
 
 ## Connect Claude and Muse
 
-[`supabase/functions/mendia`](supabase/functions/mendia/index.ts) is a connector (MCP server) at
-`https://<project-ref>.supabase.co/functions/v1/mendia`. It can read the hub and calendar, and add or change
+[`supabase/functions/enfolio`](supabase/functions/enfolio/index.ts) is a connector (MCP server) at
+`https://<project-ref>.supabase.co/functions/v1/enfolio`. It can read the hub and calendar, and add or change
 ideas, saves, trends, insights and inbox messages. It has no delete tool and can't post. Muse can pick up
 comment replies you wrote and post them, each one once. Claude can't.
-Anything you edit or archive in Mendia is skipped by later pulls.
+Anything you edit or archive in Enfolio is skipped by later pulls.
 
-1. Deploy it: `supabase functions deploy mendia --project-ref <project-ref>`. "Verify JWT" must be off (see `supabase/config.toml`), because the function checks sign-in itself.
+1. Deploy it: `supabase functions deploy enfolio --project-ref <project-ref>`. "Verify JWT" must be off (see `supabase/config.toml`), because the function checks sign-in itself.
 2. For Claude, in the Supabase dashboard:
    - **Authentication → URL Configuration**: set the Site URL to the address of this site.
    - **Authentication → OAuth Server**: turn it on, set the authorization path to `/consent.html`, and allow dynamic client registration.
-3. In Mendia, open **Settings → Connect** and follow the steps for Claude and Muse. Muse uses a key you make there. Only its fingerprint is stored, and you can turn it off any time.
+3. In Enfolio, open **Settings → Connect** and follow the steps for Claude and Muse. Muse uses a key you make there. Only its fingerprint is stored, and you can turn it off any time.
 
 ## How syncing works
 
@@ -78,11 +78,11 @@ Anything you edit or archive in Mendia is skipped by later pulls.
 
 ## References
 
-- **Pinterest:** paste a public board. Mendia reads the board's own feed, which holds only the newest 25 or so pins. Secret boards can't be read.
+- **Pinterest:** paste a public board. Enfolio reads the board's own feed, which holds only the newest 25 or so pins. Secret boards can't be read.
 - **Google Drive:** paste a folder shared with "Anyone with the link". Pictures and videos come in, up to 400, two subfolders deep. This needs a free Google API key with the Drive API turned on, limited to that API, and saved as the function secret `GOOGLE_API_KEY`.
 - Boards and folders are checked again when someone opens the space, at most once every 12 hours.
 - **Instagram saves:** a client makes a key under **Add references** and gives it to their own Muse. That key can only add that person's references to that one space, and it stops working when they are removed.
-- Mendia makes a first guess at the kind of reel from the words. Claude can look at the pictures and sort properly with `unsorted_references` and `sort_references`. Anything a person sorted is left alone.
+- Enfolio makes a first guess at the kind of reel from the words. Claude can look at the pictures and sort properly with `unsorted_references` and `sort_references`. Anything a person sorted is left alone.
 
 ## Known limits / roadmap
 
