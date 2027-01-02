@@ -26,6 +26,8 @@ Vanilla HTML/CSS/JS, no build step. Persistence and auth via [Supabase](https://
 > The anon key is safe to commit — it's designed to be public. Row-level security means each account can only ever read/write its own workspace and its own media folder.
 
 5. For Ideas, Messaging and Insights, run [`schema-v2.sql`](schema-v2.sql), [`schema-v3.sql`](schema-v3.sql), [`schema-v4.sql`](schema-v4.sql) and [`schema-v5.sql`](schema-v5.sql) the same way, in that order. v4 adds client spaces, invites and merged saving.
+- `schema-v7.sql`: account types (manager, client, creator), invites, free and premium plans, and adding a manager to a space. What Premium covers is listed in `PREMIUM` in `spaces.js`, with matching rules here and in the connector.
+- `theme.js`: the colors. Three picked colors become the whole theme, and text color is worked out so it stays readable.
 - `schema-v6.sql`: who can take on clients (add yourself to `managers`), and account deletion. The terms and privacy pages are `terms.html` and `privacy.html`; if the product name changes, change it there too.
 6. Before inviting clients: set up your own email sender in **Authentication → Emails → SMTP** (Supabase's built-in one only emails your own team, so password resets would not reach clients), add this site's address under **URL Configuration**, and turn on leaked password protection.
 
@@ -70,7 +72,7 @@ Anything you edit or archive in Enfolio is skipped by later pulls.
 
 - Each client is a separate space. The **Clients** page shows all of them; pick one to view and edit it.
 - **Settings → Client access → Invite** makes a link that works once, for 14 days. The client creates a login, adds their Instagram username and shares references.
-- A client can add and edit posts, see progress and insights, and add references. They can't delete posts or see ideas, the board, folders, messages, the email list, posts marked "Hide this post from the client", or any other space. The database enforces this (`schema-v4.sql`).
+- A client can see, edit and delete everything in their own space, except posts marked "Hide this post from the client". They can't see any other space. The database enforces this (`schema-v7.sql`).
 - Uploaded pictures can be opened by anyone who has the exact link. Deleting a space doesn't delete its uploaded files.
 - When you have several spaces, Claude has to name the space it works in. A Muse key works for one space only.
 

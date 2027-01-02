@@ -522,3 +522,4 @@ a.btn{text-decoration:none}
 .slot button[aria-pressed=true],.slot label.on{outline:2px solid var(--ink);outline-offset:2px}
 .slot label{display:grid;place-items:center;overflow:hidden}.slot label.any{background:conic-gradient(#E4645A,#E6C04E,#6DB56D,#4FA3C7,#8A6CC9,#E4645A)}.slot label:focus-within{outline:2px solid var(--ink);outline-offset:2px}.slot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #slots{padding-bottom:14px}#slots h3{font-size:var(--t-s);font-weight:500;color:var(--soft);margin:4px 0}
+#creators{padding:26px 4px 20px}#creators:empty{padding:0}

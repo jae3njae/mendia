@@ -128,7 +128,7 @@ function renderIdeas(){
   }
   if(hub.kind==='idea'){
     body.innerHTML='<div class="inv-grid ideas">'+list.map(i=>`<button class="icard${['next','filming','editing'].includes(i.status)?' hot':''}" draggable="true" data-id="${i.id}">
-      <h3>${escH(i.title)}</h3><p>${escH([i.hook,i.why,i.body].find(t=>t&&t!==i.title))}</p>
+      <h3>${escH(i.title)}</h3><p>${escH([i.hook,i.why,i.body].find(t=>t&&t!==i.title)||'')}</p>
       <span class="meta"><span>${escH([i.status!=='idea'&&STATUS_NAME[i.status],i.format].filter(Boolean).join(', '))}</span><span>${i.planned_date?dayName(i.planned_date):escH(i.account)}</span></span></button>`).join('')+'</div>';
     dragItems(body);
     body.querySelectorAll('.icard').forEach(b=>b.addEventListener('click',()=>openIdea(b.dataset.id)));
