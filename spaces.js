@@ -1,11 +1,35 @@
 /* Login, client spaces and onboarding.
  * A space is one workspace. Yours holds your own accounts; each client gets a separate one, so nothing mixes.
- * A client can be invited into their own space only. The database enforces that (schema-v4.sql); this file is just the screens. */
-let pendingInvite=null,inviteName='',gateMode='in',recovering=false,spaceReq=0;
+ * A client is invited into one space and edits everything in it. A creator is invited to a space of their own, and can add a manager to it.
+ * The database enforces all of this (schema-v7.sql); this file is just the screens. */
+let pendingInvite=null,inviteName='',inviteKind='',gateMode='in',recovering=false,spaceReq=0;
 try{pendingInvite=new URLSearchParams(location.search).get('invite');}catch(e){}
 const space=()=>wsList.find(w=>w.id===wsId)||null;
 const isClient=()=>wsRole==='client';
 const minPass=8;
+
+/* ---------- what Premium adds. Take a line out to make it free, and do the same in schema-v7.sql and the connector ---------- */
+const PREMIUM={trends:true,claude:true};         // claude covers scripts, post suggestions and sorting
+const PREMIUM_LIST='See what is trending next to what you saved, get scripts and post suggestions, and connect Claude.';
+const can=f=>!PREMIUM[f]||!space()||space().plan!=='free';
+const useAI=()=>can('claude')&&!RO&&!isClient();
+
+/* ---------- asking before something is removed ---------- */
+let askDone=null;
+function ask(title,text,yes){
+  if(askDone)askDone(false);
+  $('askTitle').textContent=title;$('askText').textContent=text||'';$('askYes').textContent=yes;
+  const back=document.activeElement;$('askOverlay').classList.add('on');$('askNo').focus();fb('warning');
+  return new Promise(r=>{askDone=v=>{askDone=null;$('askOverlay').classList.remove('on');if(back&&back.isConnected)back.focus();r(v);};});
+}
+$('askYes').addEventListener('click',()=>askDone&&askDone(true));$('askNo').addEventListener('click',()=>askDone&&askDone(false));
+$('askOverlay').addEventListener('click',e=>{e.stopPropagation();if(e.target.id==='askOverlay'&&askDone)askDone(false);});
+document.addEventListener('keydown',e=>{
+  if(!askDone)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();askDone(false);}
+  else if(e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();(document.activeElement===$('askNo')?$('askYes'):$('askNo')).focus();}
+  else if(!['Enter',' '].includes(e.key))e.stopImmediatePropagation();
+},true);
 
 /* ---------- the login screen ---------- */
 function gate(html){$('gateBody').innerHTML=html;$('gate').classList.add('on');}
@@ -24,21 +48,24 @@ function authError(e){
 }
 function openAuth(mode){
   if(!supabaseC){toast('Saving is not set up. Add your Supabase details to config.js.');return;}
-  gateMode=mode||(pendingInvite?'up':gateMode);
-  const up=gateMode==='up',inv=pendingInvite&&inviteName;
+  // Enfolio is invite only: an account can be made only from an invite or a view-only link.
+  const inv=pendingInvite&&inviteKind,join=inv||pendingJoin;
+  gateMode=join?mode||'up':'in';
+  const up=gateMode==='up';
   const email=$('gEmail')?$('gEmail').value:'';
-  gate(`${inv?`<p class="ginv">You're invited to <b>${escH(inviteName)}</b></p>`:''}
+  gate(`${inv?`<p class="ginv">You're invited to <b>${escH(inviteName||'Enfolio')}</b></p>`:''}
     <h1 id="gateTitle">${up?'Create your account':'Log in to Enfolio'}</h1>
-    ${inv?'<p class="muted">See what is planned for your Instagram and share what you like.</p>':''}
+    ${inv?`<p class="muted">${inviteKind==='creator'?'Your ideas, posts and numbers, in one place.':'Plan your Instagram together, in one place.'}</p>`:''}
     <form id="gForm" novalidate>
       <div class="field"><label class="lab" for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" value="${escA(email)}"></div>
       <div class="field"><label class="lab" for="gPass">Password</label><div class="pw"><input id="gPass" type="password" autocomplete="${up?'new-password':'current-password'}"><button type="button" id="gShow" aria-pressed="false">Show</button></div>${up?`<span class="muted">At least ${minPass} characters</span>`:''}</div>
       <div class="gmsg" id="gMsg" role="alert"></div>
       <button class="btn primary wide" id="gGo">${up?'Create account':'Log in'}</button>${up?'<p class="muted agree">By creating an account, you agree to the <a href="terms.html" target="_blank" rel="noopener">terms</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>':''}
     </form>
-    <div class="glinks"><button id="gSwap">${up?'I already have an account':'Create an account'}</button>${up?'':'<button id="gForgot">Forgot password?</button>'}</div>`);
+    <div class="glinks">${join?`<button id="gSwap">${up?'I already have an account':'Create an account'}</button>`:'<span>Invite only for now</span>'}${up?'':'<button id="gForgot">Forgot password?</button>'}</div>`);
   $('gShow').addEventListener('click',()=>{const p=$('gPass'),s=p.type==='password';p.type=s?'text':'password';$('gShow').textContent=s?'Hide':'Show';$('gShow').setAttribute('aria-pressed',s);});
-  $('gSwap').addEventListener('click',()=>openAuth(up?'in':'up'));
+  if($('gSwap'))$('gSwap').addEventListener('click',()=>openAuth(up?'in':'up'));
+  if(pendingInvite&&!inv){pendingInvite=null;cleanUrl();gateMsg('That invite has expired or was already used. Ask for a new link, or log in.');}
   if($('gForgot'))$('gForgot').addEventListener('click',()=>openReset($('gEmail').value));
   $('gForm').addEventListener('submit',doAuth);
   (email?$('gPass'):$('gEmail')).focus();
@@ -96,8 +123,8 @@ async function initCloud(){
     const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
     supabaseC=m.createClient(cfg.url,cfg.anonKey);
     if(pendingInvite){
-      const {data,error}=await supabaseC.rpc('peek_invite',{token:pendingInvite});
-      if(!error)inviteName=data||'';
+      const {data,error}=await supabaseC.rpc('invite_info',{token:pendingInvite});
+      if(!error&&data){inviteKind=data.kind;inviteName=data.name;}
     }
     // Supabase asks that its own calls never run inside this callback, so the work starts just after it.
     supabaseC.auth.onAuthStateChange((ev,session)=>setTimeout(()=>onAuth(ev,session&&session.user||null),0));
@@ -139,37 +166,50 @@ async function afterLogin(){
 }
 const cleanUrl=()=>{try{history.replaceState({},'',location.pathname+location.hash);}catch(e){}};
 async function acceptInvite(){
-  const {data,error}=await supabaseC.rpc('accept_invite',{token:pendingInvite});
-  pendingInvite=null;inviteName='';cleanUrl();
+  const {data,error}=await supabaseC.rpc('join_invite',{token:pendingInvite});
+  pendingInvite=null;inviteName=inviteKind='';cleanUrl();
   if(error||!data){if(error)console.error(error);fb('error');toast('That invite has expired or was already used. Ask for a new link.');return null;}
-  return data;
+  return data.space||'own';
 }
 function openJoin(){
-  if(!inviteName){pendingInvite=null;cleanUrl();fb('error');toast('That invite has expired or was already used. Ask for a new link.');enter();return;}
-  gate(`<h1 id="gateTitle">Join ${escH(inviteName)}?</h1><p class="muted">You're logged in as ${escH(authUser.email)}.</p><button class="btn primary wide" id="gJoin">Join as ${escH(authUser.email)}</button><div class="glinks"><button id="gOther">Use another account</button><button id="gSkip">Not now</button></div>`);
+  if(!inviteKind){pendingInvite=null;cleanUrl();fb('error');toast('That invite has expired or was already used. Ask for a new link.');enter();return;}
+  const own=inviteKind==='creator';
+  gate(`<h1 id="gateTitle">${own?'Set up your own space?':'Join '+escH(inviteName)+'?'}</h1><p class="muted">You're logged in as ${escH(authUser.email)}.</p><button class="btn primary wide" id="gJoin">${own?'Continue':'Join'} as ${escH(authUser.email)}</button><div class="glinks"><button id="gOther">Use another account</button><button id="gSkip">Not now</button></div>`);
   $('gJoin').addEventListener('click',async()=>{$('gJoin').disabled=true;enter(await acceptInvite());});
   $('gOther').addEventListener('click',()=>supabaseC.auth.signOut());
-  $('gSkip').addEventListener('click',()=>{pendingInvite=null;inviteName='';cleanUrl();enter();});
+  $('gSkip').addEventListener('click',()=>{pendingInvite=null;inviteName=inviteKind='';cleanUrl();enter();});
 }
 async function enter(want){
   if(!await refreshWsList()){setSync('SYNC ERROR');gate('<h1>Could not load your account</h1><p class="muted">Nothing was changed. Try again in a moment.</p><button class="btn primary wide" onclick="location.reload()">Try again</button>');return;}
   let last=null;try{last=localStorage.getItem('mendia_space');}catch(e){}
   const has=id=>id&&wsList.some(w=>w.id===id)?id:null;
-  let id=has(want)||has(last)||(wsList.find(w=>w.role==='owner'&&w.kind==='own')||wsList[0]||{}).id;
-  if(!id){id=await createSpace('My space','own');if(!id){setSync('SYNC ERROR');fb('error');toast('Could not set up your space. Reload to try again.');return;}}
+  let own=(wsList.find(w=>w.role==='owner'&&w.kind==='own')||{}).id;
+  if(!own&&(me.manager||me.account)){own=await createSpace('My space','own');if(!own){setSync('SYNC ERROR');fb('error');toast('Could not set up your space. Reload to try again.');return;}}
+  const id=want==='own'?own:has(want)||has(last)||own||(wsList[0]||{}).id;
+  if(!id){openNoSpace();return;}
   // With clients, start from the overview. A link to one space goes straight there.
   const top=!has(want)&&hasClients()&&currentPage==='home';
   if(!await selectWorkspace(id))return;
   if(!space().onboarded)openSetup();else if(top)go('clients');
+  if(me.asked&&space().onboarded)openAsked();
+}
+/* Someone with a login and nothing to open, such as a client whose access ended. */
+function openNoSpace(){
+  clearSpace();setSync('');
+  gate(`<h1 id="gateTitle">You need an invite</h1><p class="muted">${escH(authUser.email)} doesn't have a space yet. Enfolio is invite only for now, so open the link you were sent, or ask for a new one.</p><div class="glinks"><button id="gOut">Log out</button><button id="gDel">Delete account</button></div>`);
+  $('gOut').addEventListener('click',()=>supabaseC.auth.signOut({scope:'local'}));$('gDel').addEventListener('click',()=>{closeGate();openDeleteAccount();$('spaceOverlay').dataset.back='1';});
 }
 let canDelete=false,canManage=false;               // only managers can add clients; the database checks this too
+let me={managers:[]},oldDb=false;
 async function refreshWsList(){
   const {data,error}=await supabaseC.rpc('my_spaces');
   if(error){console.error(error);return false;}
   wsList=data;
-  const m=await supabaseC.rpc('can_manage');
-  const old=m.error&&m.error.code==='PGRST202';   // schema-v6.sql has not been run yet
-  canManage=!!old||m.data===true;canDelete=!old;$('delRow').hidden=!(authUser&&canDelete);
+  const a=await supabaseC.rpc('my_account');
+  if(a.error&&a.error.code!=='PGRST202'){console.error(a.error);return false;}
+  oldDb=!!a.error;                                // schema-v7.sql has not been run yet, so work the way it did before
+  me=oldDb?{manager:true,account:true,managers:[]}:a.data;
+  canManage=me.manager;canDelete=!oldDb;$('delRow').hidden=!(authUser&&canDelete);
   return true;
 }
 async function createSpace(name,kind){
@@ -186,14 +226,13 @@ async function selectWorkspace(id){
   const {data,error}=await supabaseC.rpc('load_space',{ws:id});
   if(req!==spaceReq)return false;
   if(error||!data){console.error(error);setSync('SYNC ERROR');gate('<h1>Could not open this space</h1><p class="muted">Nothing was changed. Try again in a moment.</p><button class="btn primary wide" onclick="location.reload()">Try again</button>');return false;}
-  wsId=id;wsRole=space().role;RO=!['owner','client'].includes(wsRole);
+  wsId=id;wsRole=space().role;RO=!['owner','client','manager'].includes(wsRole);
   document.body.classList.toggle('ro',RO);document.body.classList.toggle('client',isClient());
   ({posts,folders,nodes,edges}=asSpace(data));base=snapshot();
   hist=[snapshot()];hi=0;updateHistBtns();
   try{localStorage.setItem('mendia_space',id);}catch(e){}
   closeGate();updateSpaceUI();updateAuthUI();
-  if(isClient()){hub.kind='save';if(['messaging','canvas','clients'].includes(keep))go('home');}
-  renderAll();setSync(RO&&!isClient()?'VIEWING':'SYNCED');
+  renderAll();setSync(RO?'VIEWING':'SYNCED');
   await hubLoad();
   return true;
 }
@@ -205,15 +244,15 @@ function updateAuthUI(){
 $('authBtn').addEventListener('click',async()=>{
   closeSettings();
   if(!(supabaseC&&authUser)){openAuth('in');return;}
-  if(!await flushSave()&&!confirm('Your last change has not saved. Log out anyway?'))return;
+  if(!await flushSave()&&!await ask('Log out anyway?','Your last change has not saved and will be lost.','Log out'))return;
   await supabaseC.auth.signOut({scope:'local'});
 });
 
 /* ---------- switching spaces ---------- */
 const initial=n=>([...String(n||'E').trim()][0]||'E').toUpperCase();
-const hasClients=()=>wsList.some(w=>w.role==='owner'&&w.kind==='client');
+const hasClients=()=>wsList.some(w=>w.role==='manager'||w.role==='owner'&&w.kind==='client');
 function updateSpaceUI(){
-  $('tabClients').hidden=!hasClients();if(!hasClients()&&currentPage==='clients')go('home');
+  const people=hasClients()||(canManage&&!oldDb);$('tabClients').hidden=!people;if(!people&&currentPage==='clients')go('home');
   const s=space(),b=$('spaceBtn');
   b.textContent=s&&wsList.length>1?initial(s.name):'E';
   b.setAttribute('aria-label',s?'Space: '+s.name+'. Switch space':'Enfolio');
@@ -221,14 +260,20 @@ function updateSpaceUI(){
   const h=$('homeSpace');if(h){h.hidden=!s||(isClient()&&wsList.length<2);h.firstElementChild.textContent=s?s.name:'';}
   const own=s&&s.role==='owner';
   $('spaceRow').hidden=!own;$('setAdd').hidden=!canManage;$('inviteRow').hidden=!(own&&s.kind==='client');$('shareRow').style.display=own&&s.kind==='own'?'':'none';
-  document.querySelector('#page-ideas .btn.primary').classList.toggle('hubonly',true);
+  $('conRow').hidden=!s||isClient()||RO;
+  $('planRow').hidden=!(own&&me.account&&!me.manager);if(s)$('planName').textContent=s.plan==='free'?'Free':'Premium';$('planSee').hidden=!s||s.plan!=='free';
+  // A creator adds or removes their manager. The manager can also leave.
+  const mgd=s&&s.role==='manager',mine=own&&s.kind==='own'&&!me.manager&&me.managers.length;
+  $('mgrRow').hidden=!(mgd||mine);
+  if(mgd){$('mgrName').textContent='You manage this space';$('mgrBtn').textContent='Stop managing';$('mgrBtn').onclick=stopManaging;}
+  else if(mine){$('mgrName').textContent='';$('mgrBtn').textContent='Choose';$('mgrBtn').onclick=openManager;}
   if(own)$('spaceName').textContent=s.name+(s.kind==='client'?', client space':'');
 }
 function spaceMenu(btn){
   const m=$('wsMenu');if(m.classList.contains('on')){m.classList.remove('on');return;}
   const row=w=>`<button data-id="${w.id}"${w.id===wsId?' aria-current="true"':''}><span class="sinit">${escH(initial(w.name))}</span><span class="t">${escH(w.name)}</span>${w.id===wsId?'<span class="r">Open</span>':w.role==='owner'?'':'<span class="r">Shared</span>'}</button>`;
   const canAdd=canManage;
-  m.innerHTML=(hasClients()?`<button data-over>${icon('user')}<span class="t">All clients</span></button>`:'')+wsList.map(row).join('')+(canAdd?`<button data-add>${icon('plus')}<span class="t">Add a client</span></button>`:'');
+  m.innerHTML=(hasClients()?`<button data-over>${icon('user')}<span class="t">Everyone</span></button>`:'')+wsList.map(row).join('')+(canAdd?`<button data-add>${icon('plus')}<span class="t">Add a client</span></button>`:'');
   m.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',async()=>{m.classList.remove('on');openSpaceHome(b.dataset.id);}));
   if(canAdd)m.querySelector('[data-add]').addEventListener('click',()=>{m.classList.remove('on');openAddClient();});
   if(m.querySelector('[data-over]'))m.querySelector('[data-over]').addEventListener('click',()=>{m.classList.remove('on');go('clients');});
@@ -264,20 +309,87 @@ function renderOverview(){
     if(o.messages)notes.push(`<span class="flag">${plural(o.messages,'message')} to answer</span>`);
     if(o.edited)notes.push(`<span>Client edited “${escH(o.edited.title)}” ${ago(o.edited.at)}</span>`);
     if(o.s.kind==='client'&&!o.people)notes.push('<span>Client has not joined yet</span>');
-    return `<button class="tile ccard" data-id="${o.id}"><span class="chead"><span class="sinit">${escH(initial(o.s.name))}</span><span class="t"><b>${escH(o.s.name)}</b><span class="muted">${o.s.kind==='own'?'Your space':escH((o.s.instagram||[]).map(h=>'@'+h).join(', ')||'No Instagram yet')}</span></span>${o.followers?`<span class="fol"><b>${num(o.followers.n)}</b><span class="muted">followers</span></span>`:''}</span>
+    return `<button class="tile ccard" data-id="${o.id}"><span class="chead"><span class="sinit">${escH(initial(o.s.name))}</span><span class="t"><b>${escH(o.s.name)}</b><span class="muted">${o.s.role==='manager'?'Creator you manage':o.s.kind==='own'?'Your space':escH((o.s.instagram||[]).map(h=>'@'+h).join(', ')||'No Instagram yet')}</span></span>${o.followers?`<span class="fol"><b>${num(o.followers.n)}</b><span class="muted">followers</span></span>`:''}</span>
       <span class="cnext">${n?`<b>${when(n.date)}</b> ${escH(n.title)}`:'Nothing planned in the next two weeks'}</span>${progress(o,all)}<span class="cnotes muted">${notes.join('')}</span></button>`;};
   const soon=rows.flatMap(o=>(o.next||[]).map(p=>({...p,o}))).sort((a,b)=>a.date<b.date?-1:1).slice(0,12);
-  el.innerHTML=`<div class="homehead"><h1>Clients</h1><div class="sp"></div><button class="btn primary" id="ovAdd">${icon('plus')}Add a client</button></div><div class="over"><div class="cgrid">${rows.map(card).join('')}</div>
-    <section class="tile csoon"><div class="hd"><b>Coming up</b></div>${soon.length?`<div class="lines">${soon.map((p,i)=>`<button data-soon="${i}"><span class="t">${escH(p.title)}<span class="muted">${escH(p.o.s.name)}</span></span><span class="muted">${when(p.date)}</span></button>`).join('')}</div>`:'<p class="muted">Nothing scheduled in the next two weeks.</p>'}</section></div>`;
-  $('ovAdd').addEventListener('click',openAddClient);
+  el.innerHTML=`<div class="homehead"><h1>People</h1><div class="sp"></div>${oldDb||!canManage?'':`<button class="btn" id="ovInv">${icon('plus')}Invite a creator</button>`}${canManage?`<button class="btn primary" id="ovAdd">${icon('plus')}Add a client</button>`:''}</div><div class="over"><div class="cgrid">${rows.map(card).join('')}</div>
+    <section class="tile csoon"><div class="hd"><b>Coming up</b></div>${soon.length?`<div class="lines">${soon.map((p,i)=>`<button data-soon="${i}"><span class="t">${escH(p.title)}<span class="muted">${escH(p.o.s.name)}</span></span><span class="muted">${when(p.date)}</span></button>`).join('')}</div>`:'<p class="muted">Nothing scheduled in the next two weeks.</p>'}</section></div><section class="plist" id="creators"></section>`;
+  if($('ovAdd'))$('ovAdd').addEventListener('click',openAddClient);
+  if($('ovInv')){$('ovInv').addEventListener('click',openInviteCreator);loadCreators();}
   el.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openSpaceHome(b.dataset.id)));
   el.querySelectorAll('[data-soon]').forEach(b=>b.addEventListener('click',()=>{const p=soon[b.dataset.soon];openSpaceHome(p.o.id,()=>{if(posts.some(x=>x.id===p.id))openModal({mode:'edit',postId:p.id});});}));
 }
+/* Creators and their plans. Only the account is shown here: what is inside a creator's space stays theirs unless they add you. */
+async function loadCreators(){
+  const {data,error}=await supabaseC.rpc('people');const el=$('creators');if(!el)return;
+  if(error||!data){if(error)console.error(error);el.innerHTML='<p class="muted">Could not load creators.</p>';return;}
+  const mine=c=>c.managed&&wsList.some(w=>w.id===c.managed);
+  el.innerHTML=`<h2 class="sec">Creators</h2>${data.creators.map(c=>`<div class="setrow" data-c="${c.id}"><div><b>${escH(c.email)}</b><span class="muted">Joined ${dayName(c.joined.slice(0,10))}${c.managed?', premium while you manage them':c.asked?', waiting for them to let you manage':''}</span></div>
+      <span class="prem"><span id="p-${c.id}">Premium</span><button class="switch" role="switch" data-fb="off" data-plan aria-checked="${!!c.managed||c.plan==='premium'}" aria-labelledby="p-${c.id}"${c.managed?' disabled':''}></button></span>
+      <button class="btn sm" data-act>${mine(c)?'Open':c.asked?'Cancel request':'Ask to manage'}</button></div>`).join('')||'<p class="muted">No creators yet.</p>'}
+    ${data.waiting?`<div class="setrow"><div><span class="muted">${plural(data.waiting,'invite')} not used yet</span></div><button class="btn sm" id="invCancel">Turn off</button></div>`:''}`;
+  const call=async(fn,args,say)=>{const {error}=await supabaseC.rpc(fn,args);if(error){console.error(error);fb('error');toast('That did not work. Try again.');}else{fb('success');if(say)toast(say);}loadCreators();};
+  el.querySelectorAll('[data-c]').forEach(r=>{const c=data.creators.find(x=>x.id===r.dataset.c);
+    r.querySelector('[data-plan]').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);call('set_plan',{who:c.id,to_plan:on?'premium':'free'},on?'Premium is on':'Premium is off. Nothing they saved is deleted.');});
+    r.querySelector('[data-act]').addEventListener('click',()=>{if(mine(c)){openSpaceHome(c.managed);return;}call('ask_to_manage',{who:c.id,ask:!c.asked},c.asked?'Request canceled':'They will be asked the next time they open Enfolio');});
+  });
+  if($('invCancel'))$('invCancel').addEventListener('click',async()=>{if(await ask('Turn off unused invites?','The creator links you made that nobody has used will stop working.','Turn off'))call('cancel_creator_invites',{});});
+}
+function openInviteCreator(){
+  panel('Invite a creator',`<p class="muted" style="margin-bottom:14px">They get their own private space. You can't see inside it unless they add you as their manager.</p>
+    <div class="pick"><label><input type="radio" name="icPlan" value="free" checked>Free<span class="muted">Ideas, saves, calendar, posts, messages, brainstorm and insights</span></label><label><input type="radio" name="icPlan" value="premium">Premium<span class="muted">Also trends, scripts, post suggestions and Claude</span></label></div>
+    <div class="mact"><button class="btn primary" id="icMake">Make an invite link</button></div><div id="icOut" hidden><div class="codebox" id="icLink"></div><p class="muted">Works once, for 14 days. Make one for each person.</p><button class="btn sm" id="icCopy" style="margin-top:8px">Copy link</button></div>`);
+  $('icMake').addEventListener('click',async()=>{
+    const {data,error}=await supabaseC.rpc('invite_creator',{for_plan:document.querySelector('[name=icPlan]:checked').value});
+    if(error){console.error(error);fb('error');toast('That did not work. Try again.');return;}
+    $('icLink').textContent=homeUrl()+'?invite='+data;$('icOut').hidden=false;$('icMake').textContent='Make another link';fb('success');loadCreators();
+  });
+  $('icCopy').addEventListener('click',()=>copyText($('icLink').textContent));
+}
+
+/* ---------- a creator's manager ---------- */
+const seeAll='They will see and edit everything already in this space, and anything you add later: posts, ideas, saves, messages, insights and your email list. You keep the space and can remove them any time.';
+async function addManager(m){
+  const own=wsList.find(w=>w.role==='owner'&&w.kind==='own');
+  const {error}=await supabaseC.rpc('add_manager',{ws:own.id,who:m.id});
+  if(error){console.error(error);fb('error');toast('That did not work. Try again.');return;}
+  closePanel();fb('success');toast(m.name+' can now manage your space');await refreshWsList();updateSpaceUI();hubRender();
+}
+function openAsked(){
+  const m=me.asked;
+  panel(`Let ${m.name} manage your space?`,`<p>${seeAll}</p><div class="mact"><button class="btn" id="amNo">No thanks</button><div class="sp"></div><button class="btn" onclick="closePanel()">Later</button><button class="btn primary" id="amYes">Allow</button></div>`);
+  $('amYes').addEventListener('click',()=>{$('amYes').disabled=true;me.asked=null;addManager(m);});
+  $('amNo').addEventListener('click',async()=>{me.asked=null;closePanel();await supabaseC.rpc('decline_manager');});
+}
+async function openManager(){
+  closeSettings();const s=space();
+  const {data,error}=await supabaseC.rpc('space_members',{ws:s.id});
+  if(error){console.error(error);fb('error');toast('Could not load your manager. Try again.');return;}
+  const on=data.filter(x=>x.role==='manager');
+  panel('Your manager',`<p class="muted" style="margin-bottom:10px">${on.length?'They can see and edit everything in this space.':seeAll}</p>${me.managers.map(m=>{const has=on.some(x=>x.user_id===m.id);return `<div class="setrow"><div><b>${escH(m.name)}</b></div><button class="btn sm${has?' danger':' primary'}" data-m="${m.id}">${has?'Remove':'Add as manager'}</button></div>`;}).join('')}<div class="mact"><div class="sp"></div><button class="btn" onclick="closePanel()">Done</button></div>`);
+  $('spaceBody').querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',async()=>{
+    const m=me.managers.find(x=>x.id===b.dataset.m);
+    if(!on.some(x=>x.user_id===m.id)){b.disabled=true;addManager(m);return;}
+    if(!await ask(`Remove ${m.name}?`,'They lose access right away. What they added stays.'+(me.plan==='free'?' Premium turns off, and nothing is deleted.':''),'Remove'))return;
+    const {error}=await supabaseC.from('workspace_members').delete().eq('workspace_id',s.id).eq('user_id',m.id);
+    if(error){fb('error');toast('That did not work. Try again.');return;}
+    fb('warning');closePanel();await refreshWsList();updateSpaceUI();hubRender();
+  }));
+}
+async function stopManaging(){
+  const s=space();closeSettings();
+  if(!await ask(`Stop managing ${s.name}?`,'You lose access right away. Everything stays with them.','Stop managing'))return;
+  if(!await flushSave()){fb('error');toast('Your last change has not saved yet. Try again in a moment.');return;}
+  const {error}=await supabaseC.from('workspace_members').delete().eq('workspace_id',s.id).eq('user_id',authUser.id);
+  if(error){fb('error');toast('That did not work. Try again.');return;}
+  fb('warning');clearSpace();enter();
+}
+$('planSee').addEventListener('click',()=>{closeSettings();panel('Premium',`<p>${PREMIUM_LIST}</p><div class="mact"><div class="sp"></div><button class="btn" onclick="closePanel()">Close</button><a class="btn primary" href="mailto:jae3njae@gmail.com?subject=Enfolio%20Premium">Ask about Premium</a></div>`);});
 const progress=(o,all=o.draft+o.scheduled+o.posted)=>`<span class="prog"><span class="pbar" aria-hidden="true">${['posted','scheduled','draft'].map(k=>o[k]?`<i class="${k}" style="flex:${o[k]}"></i>`:'').join('')}</span><span class="pkey">${all?[['posted','Posted'],['scheduled','Scheduled'],['draft','In progress']].map(([k,t])=>`<span><i class="${k}"></i>${t} <b>${o[k]}</b></span>`).join(''):'<span>No posts yet</span>'}</span></span>`;
 
 /* ---------- client spaces ---------- */
 function panel(title,html){$('spaceBody').innerHTML=`<h2 id="spaceTitle" style="margin-bottom:6px">${escH(title)}</h2>${html}`;$('spaceOverlay').classList.add('on');}
-function closePanel(){$('spaceOverlay').classList.remove('on');$('spaceBody').innerHTML='';}
+function closePanel(){$('spaceOverlay').classList.remove('on');$('spaceBody').innerHTML='';if($('spaceOverlay').dataset.back){delete $('spaceOverlay').dataset.back;if(authUser&&!wsId)openNoSpace();}}
 $('spaceOverlay').addEventListener('click',e=>{if(e.target.id==='spaceOverlay')closePanel();});
 function openAddClient(){
   if(!canManage)return;
@@ -296,7 +408,7 @@ function openAddClient(){
 }
 async function saveSpace(change){
   const s=space();if(!s)return false;
-  if(isClient()){
+  if(isClient()||s.role==='manager'){
     const {error}=await supabaseC.rpc('client_setup',{ws:s.id,handles:change.instagram||null,done:!!change.onboarded});
     if(error){console.error(error);return false;}
   }else if(s.role==='owner'){
@@ -324,7 +436,7 @@ function openDeleteAccount(){
   if(!authUser)return;closeSettings();
   const clients=wsList.filter(w=>w.role==='owner'&&w.kind==='client'),mine=wsList.filter(w=>w.role==='owner'),shared=wsList.filter(w=>w.role!=='owner');
   if(clients.length){panel('Delete your account',`<p>You still have ${clients.length===1?'a client space':clients.length+' client spaces'}: ${clients.map(w=>'<b>'+escH(w.name)+'</b>').join(', ')}. Delete ${clients.length===1?'it':'them'} first, so a client's work is never lost by accident.</p><p class="muted" style="margin-top:8px">Open the space, then choose Settings, Space, Edit.</p><div class="mact"><div class="sp"></div><button class="btn primary" onclick="closePanel()">OK</button></div>`);return;}
-  panel('Delete your account?',`<ul class="dlist">${mine.length?'<li>Your posts, ideas, references, messages, insights, email list and uploads are deleted.</li>':''}${shared.length?`<li>You lose access to ${shared.map(w=>'<b>'+escH(w.name)+'</b>').join(', ')}, and the references you added are deleted.</li><li>Posts there stay with the person who manages your account.</li>`:''}<li>This can't be undone.</li></ul>
+  panel('Delete your account?',`<ul class="dlist">${mine.length?'<li>Your posts, ideas, references, messages, insights, email list and uploads are deleted.</li>':''}${shared.length?`<li>You lose access to ${shared.map(w=>'<b>'+escH(w.name)+'</b>').join(', ')}, and the references you added as a client are deleted.</li><li>Posts, ideas and other work there stay.</li>`:''}<li>This can't be undone.</li></ul>
     <form id="daForm"><div class="field"><label class="lab" for="daPass">Enter your password to confirm</label><input id="daPass" type="password" autocomplete="current-password"></div><div class="gmsg" id="daMsg" role="alert"></div><div class="mact"><div class="sp"></div><button class="btn" type="button" id="daKeep" onclick="closePanel()">Keep account</button><button class="btn danger" id="daGo">Delete account</button></div></form>`);
   const bad=t=>{$('daMsg').textContent=t;fb('error');FB.move($('daPass'),'nudge');};
   $('daForm').addEventListener('submit',async e=>{
@@ -346,7 +458,7 @@ function openDeleteAccount(){
 }
 async function openInvite(){
   const s=space();if(!s)return;closeSettings();
-  panel('Invite '+s.name,`<p class="muted" style="margin-bottom:14px">Your client gets their own login. They can add and edit posts, follow progress, see insights and share references. They can't delete posts or see your ideas, the board, messages, the email list, other clients, or a post you hide from them.</p>
+  panel('Invite '+s.name,`<p class="muted" style="margin-bottom:14px">Your client gets their own login. They can see, edit and delete everything in this space, including ideas, messages, insights and the email list. They can't see a post you hide from them, your own space, or any other client.</p>
     <div id="invWho"></div><div class="mact"><button class="btn primary" id="invMake">Make an invite link</button></div><div id="invOut" hidden><div class="codebox" id="invLink"></div><p class="muted">Works once, for 14 days. Making a new link turns this one off.</p><button class="btn sm" id="invCopy" style="margin-top:8px">Copy link</button></div>`);
   $('invMake').addEventListener('click',async()=>{
     const {data,error}=await supabaseC.rpc('create_invite',{ws:s.id});
@@ -362,7 +474,7 @@ async function drawMembers(s){
   if(error){$('invWho').textContent='Could not load who has access.';return;}
   $('invWho').innerHTML=data.map(m=>`<div class="setrow"><div><b>${escH(m.email)}</b><span class="muted">Joined ${dayName(m.created_at.slice(0,10))}</span></div><button class="btn sm danger" data-u="${m.user_id}">Remove</button></div>`).join('');
   $('invWho').querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',async()=>{
-    if(!confirm('Remove this person? They lose access right away. The references they added stay.'))return;
+    if(!await ask('Remove this person?','They lose access right away. What they added stays.','Remove'))return;
     const {error}=await supabaseC.from('workspace_members').delete().eq('workspace_id',s.id).eq('user_id',b.dataset.u);
     if(error){fb('error');toast('That did not work. Try again.');return;}
     fb('warning');drawMembers(s);

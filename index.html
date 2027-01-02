@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Enfolio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231F3560'/%3E%3Cpath d='M11 9h11M11 16h9M11 23h11M11 9v14' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#F3EFE8">
+<meta name="theme-color" content="#EDF1F3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@125,400..600&family=Space+Mono:wght@400;700&family=Urbanist:ital,wght@0,400..700;1,400..600&display=swap" rel="stylesheet">
 <script src="config.js"></script>
-<script>try{const t=localStorage.getItem('mendia_theme');if(['classic','soft','navy'].includes(t))document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="print.css">
 </head>
@@ -21,7 +21,7 @@
 <div class="app">
   <nav class="rail" aria-label="Pages">
     <button class="logo" id="spaceBtn" disabled>E</button>
-    <button class="tab" data-page="clients" id="tabClients" aria-label="Clients" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tx">Clients</span></button>
+    <button class="tab" data-page="clients" id="tabClients" aria-label="People" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tx">People</span></button>
     <button class="tab on" data-page="home" aria-label="Home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="tx">Home</span></button>
     <button class="tab" data-page="ideas" aria-label="Ideas"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg><span class="tx">Ideas</span></button>
     <button class="tab" data-page="calendar" aria-label="Calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="tx">Calendar</span></button>
@@ -45,7 +45,8 @@
       <select class="hub-sel" id="ideaAcct" aria-label="Account"></select>
       <input class="hub-sel" id="ideaQ" type="search" placeholder="Search" aria-label="Search">
       <button class="btn refadd" onclick="openRefs()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add references</button>
-      <button class="btn primary hubonly" onclick="openIdea()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New idea</button>
+      <button class="btn" id="askPosts" hidden><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>Suggest posts</button>
+      <button class="btn primary" onclick="openIdea()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New idea</button>
     </div>
     <div class="inv-scroll" id="ideaBody"></div>
   </section>
@@ -56,7 +57,7 @@
   </section>
 
   <section class="page" id="page-insights">
-    <div class="pagehead"><h1>Insights</h1><div class="ann" id="insAnn"></div><div class="sp"></div><button class="btn hubonly" id="insAdd" onclick="openNumbers()">Add numbers</button></div>
+    <div class="pagehead"><h1>Insights</h1><div class="ann" id="insAnn"></div><div class="sp"></div><button class="btn" id="insAdd" onclick="openNumbers()">Add numbers</button></div>
     <div class="inv-scroll" id="insBody"></div>
   </section>
 
@@ -197,10 +198,10 @@
       <span class="lab" id="expCount"></span>
       <div style="flex:1"></div>
       <label class="lab" style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)">
-        <input type="checkbox" id="expCal" checked style="width:14px;height:14px;accent-color:#736B60"> Calendar pages
+        <input type="checkbox" id="expCal" checked style="width:14px;height:14px;accent-color:var(--accent)"> Calendar pages
       </label>
       <label class="lab" style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)">
-        <input type="checkbox" id="expBoard" checked style="width:14px;height:14px;accent-color:#736B60"> Brainstorm board
+        <input type="checkbox" id="expBoard" checked style="width:14px;height:14px;accent-color:var(--accent)"> Brainstorm board
       </label>
     </div>
     <div class="exp-list" id="expList"></div>
@@ -236,11 +237,14 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle" style="margin-bottom:12px">Settings</h2>
     <b>Colors</b>
-    <div class="themes" role="group" aria-label="Colors"><button data-theme-pick="classic" data-fb="off" aria-pressed="false"><i><span style=background:#161618></span><span style=background:#D9DADD></span><span style=background:#FFFFFF></span></i>Classic</button><button data-theme-pick="soft" data-fb="off" aria-pressed="false"><i><span style=background:#736B60></span><span style=background:#EBE3D6></span><span style=background:#FFFFFF></span></i>Soft</button><button data-theme-pick="navy" data-fb="off" aria-pressed="false"><i><span style=background:#1F3560></span><span style=background:#D3DAE6></span><span style=background:#FFFFFF></span></i>Navy</button></div>
+    <div class="themes" role="group" aria-label="Ready-made colors"><button data-theme-pick="" data-fb="off" aria-pressed="false"><i><span style=background:#22282C></span><span style=background:#E0E6EA></span><span style=background:#FFFFFF></span></i>Default</button><button data-theme-pick="classic" data-fb="off" aria-pressed="false"><i><span style=background:#161618></span><span style=background:#D9DADD></span><span style=background:#FFFFFF></span></i>Classic</button><button data-theme-pick="soft" data-fb="off" aria-pressed="false"><i><span style=background:#736B60></span><span style=background:#EBE3D6></span><span style=background:#FFFFFF></span></i>Soft</button><button data-theme-pick="navy" data-fb="off" aria-pressed="false"><i><span style=background:#1F3560></span><span style=background:#D3DAE6></span><span style=background:#FFFFFF></span></i>Navy</button></div>
+    <div id="slots"></div>
     <div class="setrow"><div><b>Account</b><span class="muted" id="setWho"></span></div><button class="btn sm" id="authBtn">Log in</button></div>
     <div class="setrow" id="spaceRow" hidden><div><b>Space</b><span class="muted" id="spaceName"></span></div><button class="btn sm" onclick="openSpace()">Edit</button><button class="btn sm" id="setAdd" onclick="closeSettings();openAddClient()">Add a client</button></div>
     <div class="setrow" id="inviteRow" hidden><div><b>Client access</b></div><button class="btn sm" onclick="openInvite()">Invite</button></div>
-    <div class="setrow hubonly"><div><b>Claude and Muse</b></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
+    <div class="setrow" id="planRow" hidden><div><b>Plan</b><span class="muted" id="planName"></span></div><button class="btn sm" id="planSee">See Premium</button></div>
+    <div class="setrow" id="mgrRow" hidden><div><b>Manager</b><span class="muted" id="mgrName"></span></div><button class="btn sm" id="mgrBtn"></button></div>
+    <div class="setrow" id="conRow"><div><b>Claude and Muse</b></div><button class="btn sm" onclick="closeSettings();openConnect()">Connect</button></div>
     <div class="setrow"><div><label for="igInput"><b>Instagram on your homepage</b></label></div><input class="hub-sel" id="igInput" placeholder="@one, @two" style="width:210px"></div>
     <div class="setrow" id="shareRow"><div><b>View-only link</b></div><button class="btn sm" id="shareBtn">Get link</button></div>
     <div class="setrow"><div><b id="l-touch">Touch</b><span class="muted" id="d-touch"></span></div><button class="switch" role="switch" data-fb="off" id="sw-touch" aria-labelledby="l-touch" aria-describedby="d-touch" onclick="FB.toggle('touch');drawSettings()"></button></div>
@@ -268,9 +272,11 @@
     <div class="field"><label class="lab" for="hBody">Caption</label><textarea class="tall" id="hBody"></textarea></div>
     <div class="field"><label class="lab" for="hWhy">Why it fits</label><input id="hWhy"></div>
     <div class="field"><label class="lab" for="hUrl">Inspired by (link)</label><input id="hUrl" type="url" placeholder="https://"></div>
-    <div id="hMsg" role="alert" style="color:#A8453B;min-height:21px"></div>
+    <div id="hMsg" role="alert" style="color:var(--red);min-height:21px"></div>
     <div class="mact" style="flex-wrap:wrap;margin-top:8px">
       <button class="btn" id="hArch" onclick="archiveIdea()">Archive</button>
+      <button class="btn danger" id="hDel" onclick="deleteIdea()">Delete</button>
+      <button class="btn" id="hScript" hidden>Write script</button>
       <button class="btn" id="hPost" onclick="ideaToPost()">Add to calendar</button>
       <div class="sp"></div>
       <button class="btn" onclick="closeIdea()">Cancel</button>
@@ -283,13 +289,14 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conTitle">
     <div class="mhead" style="margin-bottom:10px"><h2 id="conTitle">Connect Claude and Muse</h2></div>
     <p style="margin-bottom:14px">Once connected, they add ideas, saves, trends, messages and insights here. They can't delete anything here or publish posts. Muse only posts the comment replies you write here, and asks you to approve each one in Muse.</p>
-    <div class="con-sec"><h3>Claude</h3>
+    <div class="con-sec" id="conClaude"><h3>Claude</h3>
       <ol><li>In Claude, open Settings, then Connectors, then Add custom connector.</li><li>Name it Enfolio and paste this address:</li></ol>
       <div class="codebox" id="conUrl"></div>
       <button class="btn sm" onclick="copyText($('conUrl').textContent)">Copy address</button>
       <p style="margin-top:8px">Then press Connect and log in to Enfolio when it asks.</p>
     </div>
-    <div class="con-sec"><h3>Muse</h3>
+    <div class="con-sec" id="conLock" hidden><h3>Claude</h3><p>Claude is part of Premium.</p></div>
+    <div class="con-sec" id="conMuseSec"><h3>Muse</h3>
       <ol><li>Make a key and copy it. It is only shown once.</li><li>Paste this message into Muse:</li></ol>
       <div class="codebox" id="conMuse"></div>
       <button class="btn sm" onclick="copyText($('conMuse').textContent)">Copy message</button>
@@ -304,6 +311,7 @@
     <div class="mact"><div class="sp"></div><button class="btn primary" onclick="closeConnect()">Done</button></div>
   </div>
 </div>
+<div class="overlay" id="askOverlay"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText"><h2 id="askTitle"></h2><p id="askText"></p><div class="mact"><div class="sp"></div><button class="btn" id="askNo">Cancel</button><button class="btn danger" id="askYes"></button></div></div></div>
 <div id="hubToast" role="status"></div>
 <div class="topmenu" id="wsMenu"></div>
 <div class="topmenu" id="foldMenu"></div>
@@ -568,13 +576,13 @@ function openChipPop(cell,p){
   closeDayPop();
   const pop=document.createElement('div');pop.className='daypop';
   const postBtn=p.status==='posted'?`<button data-a="unpost">Mark scheduled</button>`:`<button data-a="post">Mark posted</button>`;
-  pop.innerHTML=`<button data-a="edit">Edit</button>${postBtn}<button data-a="un">Unschedule</button>${isClient()?'':'<button class="danger" data-a="del">Delete</button>'}`;
+  pop.innerHTML=`<button data-a="edit">Edit</button>${postBtn}<button data-a="un">Unschedule</button><button class="danger" data-a="del">Delete</button>`;
   pop.querySelector('[data-a=edit]').addEventListener('click',()=>{closeDayPop();openModal({mode:'edit',postId:p.id});});
   const pb=pop.querySelector('[data-a=post]'),ub=pop.querySelector('[data-a=unpost]');
   if(pb)pb.addEventListener('click',()=>{p.status='posted';closeDayPop();commit();renderAll();fb('success');});
   if(ub)ub.addEventListener('click',()=>{p.status='scheduled';closeDayPop();commit();renderAll();});
   pop.querySelector('[data-a=un]').addEventListener('click',()=>{p.date=null;if(p.status==='scheduled')p.status='draft';closeDayPop();commit();renderAll();});
-  if(!isClient())pop.querySelector('[data-a=del]').addEventListener('click',()=>{closeDayPop();deletePost(p.id);});
+  pop.querySelector('[data-a=del]').addEventListener('click',()=>{closeDayPop();deletePost(p.id);});
   cell.appendChild(pop);openPop=pop;
 }
 document.addEventListener('click',e=>{if(openPop&&!openPop.contains(e.target))closeDayPop();});
@@ -604,7 +612,7 @@ function renderSide(){
   const row=p=>({title:p.title,data:'post:'+p.id,open:()=>openModal({mode:'edit',postId:p.id}),pic:p.media&&p.media.length?`<div class="thumb cover">${coverHTML(p,false)}</div>`:''});
   if(typeof hub!=='undefined')group('Ideas to film','ideas',hub.items.filter(i=>i.kind==='idea'&&!i.planned_date&&['next','filming','editing'].includes(i.status)&&!postOf(i)).map(i=>({title:i.title,data:'hub:'+i.id,open:()=>openIdea(i.id)})));
   folders.forEach(f=>group(f,'f:'+f,un.filter(p=>p.folder===f).map(row)));
-  group(isClient()?'Posts':'Unfiled','f:',un.filter(p=>!p.folder||!folders.includes(p.folder)).map(row));
+  group('Unfiled','f:',un.filter(p=>!p.folder||!folders.includes(p.folder)).map(row));
   if(!list.children.length)list.innerHTML=`<div class="side-empty">${posts.length?'Everything has a date.':'Posts without a date show up here.'}</div>`;
 }
 
@@ -697,7 +705,6 @@ function openModal(ctx){
   modalMedia=edit?[...(p.media||[])]:[];
   modalWas=edit?structuredClone(p):null;
   $('fPrivWrap').hidden=!(space()&&space().kind==='client'&&!isClient());$('fPriv').checked=!!(edit&&p.private);
-  $('fFolderWrap').hidden=isClient();
   renderMediaRow();
   mStatus=edit?p.status:(ctx.mode==='calendar'?'scheduled':'draft');
   syncStatusSeg();
@@ -707,7 +714,7 @@ function openModal(ctx){
   mStatusSeg.style.pointerEvents=modalRO?'none':'';
   swRow.style.pointerEvents=modalRO?'none':'';
   document.getElementById('mSave').style.display=modalRO?'none':'';
-  document.getElementById('mDelete').style.display=(edit&&!modalRO&&!isClient())?'':'none';
+  document.getElementById('mDelete').style.display=(edit&&!modalRO)?'':'none';
   document.getElementById('mSave').textContent=edit?'Save':'Save';
   document.getElementById('overlay').classList.add('on');
   document.getElementById('fTitle').focus();
@@ -729,7 +736,7 @@ function savePost(){
     const p=posts.find(x=>x.id===modalCtx.postId);
     if(!p){closeModal();fb('error');toast('This post was deleted while you had it open.');return;}
     const v={title:t,caption:c,tags:h.length?h:['#draft'],sw:swSel,media:modalMedia,status:mStatus,date};
-    if(!isClient())v.folder=folder;
+    v.folder=folder;
     if(!$('fPrivWrap').hidden&&$('fPriv').checked!==!!modalWas.private)v.private=$('fPriv').checked;
     // Only what was changed here, so an edit someone else made meanwhile stays.
     for(const k in v)if(!same(v[k],modalWas[k]??(k==='folder'||k==='date'?null:modalWas[k])))p[k]=v[k];
@@ -744,16 +751,18 @@ function savePost(){
   }
   commit();closeModal();renderAll();fb('success');
 }
-function deleteFromModal(){const id=modalCtx.postId;closeModal();deletePost(id);}
-function deletePost(id){
-  const gone=posts.find(p=>p.id===id);if(!gone||RO||isClient())return;
+async function deleteFromModal(){if(await deletePost(modalCtx.postId))closeModal();}
+async function deletePost(id){
+  const post=posts.find(p=>p.id===id);if(!post||RO)return;
+  if(!await ask('Delete this post?',`“${post.title}” is removed for everyone in this space. You can press Undo right after.`,'Delete'))return;
+  const gone=posts.find(p=>p.id===id);if(!gone)return true;
   fb('warning');toast('Deleted “'+gone.title+'”. Press Undo on the calendar to bring it back.');
   posts=posts.filter(p=>p.id!==id);
   const dead=nodes.filter(n=>n.type==='post'&&n.postId===id).map(n=>n.id);
   nodes=nodes.filter(n=>!(n.type==='post'&&n.postId===id));
   edges=edges.filter(e=>!dead.includes(e.from)&&!dead.includes(e.to));
   commit();
-  renderAll();
+  renderAll();return true;
 }
 
 /* =================== CANVAS =================== */
@@ -869,7 +878,7 @@ function applySel(){
 function syncHeights(){
   nodes.forEach(n=>{
     if(n.type==='frame'||n.type==='image')return;
-    const el=world.querySelector(`.node[data-id="${n.id}"]`);
+    const el=world.querySelector(`.node[data-id="${CSS.escape(n.id)}"]`);
     if(el){el.style.height='auto';n.h=el.offsetHeight;}
   });
 }
@@ -910,16 +919,16 @@ function buildNode(n){
     el.addEventListener('dblclick',e=>{e.stopPropagation();openModal({mode:'edit',postId:p.id});});
   }
   else if(n.type==='image'){
-    el.innerHTML=`<div class="ntag">Image</div><img src="${n.src}" alt="">`;
+    el.innerHTML=`<div class="ntag">Image</div><img src="${escA(safeUrl(n.src))}" alt="">`;
   }
   else if(n.type==='reel'){
     const head=document.createElement('div');head.className='rhead';
-    head.innerHTML=`<span class="ntag" style="position:static;border:none;background:var(--ink);color:#fff;padding:2px 6px">▶ Reel</span><span class="rt">${n.title||'Reel idea'}</span>`;
+    head.innerHTML=`<span class="ntag" style="position:static;border:none;background:var(--ink);color:var(--panel);padding:2px 6px">▶ Reel</span><span class="rt">${escH(n.title||'Reel idea')}</span>`;
     const rt=head.querySelector('.rt');
     rt.addEventListener('dblclick',e=>{e.stopPropagation();editEl(el,rt,v=>{n.title=v||'Reel idea';commit();});});
     el.appendChild(head);
     const v=document.createElement('video');
-    v.src=n.src;v.controls=true;v.playsInline=true;v.preload='metadata';v.muted=true;
+    v.src=safeUrl(n.src);v.controls=true;v.playsInline=true;v.preload='metadata';v.muted=true;
     v.addEventListener('pointerdown',e=>e.stopPropagation());
     v.addEventListener('dblclick',e=>e.stopPropagation());
     v.addEventListener('loadedmetadata',()=>{syncHeights();renderEdges();});
@@ -1209,9 +1218,13 @@ window.addEventListener('keydown',e=>{
     if(RO)return;
     if(selectedEdge){edges=edges.filter(x=>x.id!==selectedEdge);selectedEdge=null;renderEdges();commit();return;}
     if(selectedNodes.size){
-      nodes=nodes.filter(n=>!selectedNodes.has(n.id));
-      edges=edges.filter(x=>!selectedNodes.has(x.from)&&!selectedNodes.has(x.to));
-      selectedNodes.clear();renderCanvas();commit();
+      const ids=new Set(selectedNodes);
+      ask(ids.size===1?'Delete this card?':`Delete ${ids.size} cards?`,'They are removed from the board for everyone in this space. Posts stay in Posts.','Delete').then(ok=>{
+        if(!ok)return;
+        nodes=nodes.filter(n=>!ids.has(n.id));
+        edges=edges.filter(x=>!ids.has(x.from)&&!ids.has(x.to));
+        selectedNodes.clear();renderCanvas();commit();fb('warning');
+      });
     }
   }
   else if(e.key==='Escape'){selectedNodes.clear();selectedEdge=null;applySel();renderEdges();}
@@ -1367,11 +1380,11 @@ function pdBoard(){
   const nodesHtml=sorted.map(n=>{
     const r=R(n);
     const st=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`;
-    if(n.type==='image')return `<div class="pd-node image" style="${st}background-image:url('${n.src}')"><span class="tg">IMG</span></div>`;
+    if(n.type==='image')return `<div class="pd-node image" style="${st}background-image:url('${bgUrl(safeUrl(n.src))}')"><span class="tg">IMG</span></div>`;
     if(n.type==='frame')return `<div class="pd-node frame" style="${st}"><span class="tg">${escH(n.flabel)}</span></div>`;
     let tag=n.type;
     if(n.type==='post'){const p=posts.find(x=>x.id===n.postId);tag=p?displayKind(p):'Post';}
-    return `<div class="pd-node ${n.type}" style="${st}"><span class="tg">${escH(tag)}</span><div class="bd">${escH(nodeName(n))}</div></div>`;
+    return `<div class="pd-node ${escA(n.type)}" style="${st}"><span class="tg">${escH(tag)}</span><div class="bd">${escH(nodeName(n))}</div></div>`;
   }).join('');
   let paths='',lbls='';
   edges.forEach(ed=>{
@@ -1482,7 +1495,14 @@ function changes(from,to){
   if(add.length)ch.add=add;if(del.length)ch.del=del;if(Object.keys(set).length)ch.set=set;
   const kept=from.posts.filter(p=>now.has(p.id)).map(p=>p.id),order=to.posts.map(p=>p.id);
   if(!same(order,[...kept,...add.map(p=>p.id)]))ch.order=order.map(String);
-  for(const k of ['folders','nodes','edges'])if(!same(from[k],to[k]))ch[k]=to[k];
+  // Folders, board cards and lines are sent one by one too, so two people can move things at the same time.
+  const key=x=>String(x&&typeof x==='object'?x.id:x);
+  for(const k of ['folders','nodes','edges']){
+    if(oldDb){if(!same(from[k],to[k]))ch[k]=to[k];continue;}
+    const had=new Map(from[k].map(x=>[key(x),x])),left=new Set(to[k].map(key));
+    const put=to[k].filter(x=>!had.has(key(x))||!same(had.get(key(x)),x)),gone=[...had.keys()].filter(x=>!left.has(x));
+    if(put.length||gone.length)ch[k]={put,del:gone};
+  }
   return Object.keys(ch).length?ch:null;
 }
 function applyChanges(st,ch){
@@ -1490,7 +1510,9 @@ function applyChanges(st,ch){
   const has=new Set(s.posts.map(p=>p.id));
   s.posts=[...s.posts.filter(p=>!(ch.del||[]).includes(String(p.id))).map(p=>ch.set&&ch.set[p.id]?{...p,...ch.set[p.id]}:p),...(ch.add||[]).filter(p=>!has.has(p.id))];
   if(ch.order){const at=new Map(ch.order.map((id,i)=>[id,i]));s.posts.sort((a,b)=>(at.get(String(a.id))??1e9)-(at.get(String(b.id))??1e9));}
-  for(const k of ['folders','nodes','edges'])if(ch[k])s[k]=ch[k];
+  for(const k of ['folders','nodes','edges'])if(Array.isArray(ch[k]))s[k]=ch[k];
+    else if(ch[k]){const key=x=>String(x&&typeof x==='object'?x.id:x),put=new Map(ch[k].put.map(x=>[key(x),x])),has=new Set(s[k].map(key));
+      s[k]=[...s[k].filter(x=>put.has(key(x))||!ch[k].del.includes(key(x))).map(x=>put.get(key(x))||x),...ch[k].put.filter(x=>!has.has(key(x)))];}
   return structuredClone(s);
 }
 const asSpace=d=>{const a=k=>Array.isArray(d&&d[k])?d[k]:[];return {posts:a('posts'),nodes:a('nodes'),edges:a('edges'),folders:a('folders')};};

@@ -1,10 +1,11 @@
-/* Privacy and terms pages. Colors match the app's three themes. */
-:root{--bg:#F0EBE2;--card:#fff;--ink:#3A362F;--soft:#6A6359;--hair:#E5DED2}
+/* Privacy and terms pages. Colors match the app's themes, and theme.js sets the same names for colors someone picked. */
+:root{--bg:#E0E6EA;--panel:#fff;--ink:#22282C;--soft:#5A5E61;--hair:#E9EAEA}
+:root[data-theme=soft]{--bg:#F0EBE2;--ink:#3A362F;--soft:#6A6359;--hair:#E5DED2}
 :root[data-theme=classic]{--bg:#F1F1F3;--ink:#161618;--soft:#5E5E66;--hair:#E4E4E8}
 :root[data-theme=navy]{--bg:#E3E8F1;--ink:#14213D;--soft:#4C5A75;--hair:#DCE3EE}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Urbanist,system-ui,sans-serif;padding:32px 16px 64px}
-main{max-width:720px;margin:auto;background:var(--card);border-radius:24px;padding:clamp(22px,5vw,48px)}
+main{max-width:720px;margin:auto;background:var(--panel);border-radius:24px;padding:clamp(22px,5vw,48px)}
 h1,h2{font-family:"Mona Sans",Montserrat,sans-serif;font-stretch:125%;line-height:1.25;text-wrap:balance}
 h1{font-size:28px;font-weight:500;margin:20px 0 4px}h2{font-size:18px;font-weight:500;margin:34px 0 8px}
 p,ul{margin:0 0 12px}ul{padding-left:20px}li{margin-bottom:6px}

@@ -10,9 +10,9 @@ function varietyHTML(list){
   const tile=([k,v])=>{const pics=v.filter(i=>safeUrl(i.image)).slice(0,3);
     return `<button class="vtile${hub.rt===k?' on':''}" data-k="${escA(k)}" aria-pressed="${hub.rt===k}">${pics.length?`<span class="vpics">${pics.map(i=>`<i style="background-image:url('${bgUrl(i.image)}')"></i>`).join('')}</span>`:`<span class="vwords">${v.slice(0,3).map(i=>`<span>${escH(i.title)}</span>`).join('')}</span>`}<span class="t"><b>${k==='-'?'Not sorted':escH(k)}</b><span class="muted">${v.length}</span></span></button>`;};
   const top=topTopics(list);
-  return `<div class="variety">${m.length>1||un<list.length?`<div class="vgrid">${m.map(tile).join('')}</div>`:''}${top.length&&(isClient()||space().kind==='client')?`<p class="muted vtop">Topics: ${top.map(escH).join(', ')}</p>`:''}
+  return `<div class="variety">${m.length>1||un<list.length?`<div class="vgrid">${m.map(tile).join('')}</div>`:''}${top.length&&space().kind==='client'?`<p class="muted vtop">Topics: ${top.map(escH).join(', ')}</p>`:''}
     ${src.length?`<div class="srcs">${src.map(s=>`<span class="srcchip${s.problem?' bad':''}"><a href="${escA(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.label||s.ref)}</a><span class="muted">${s.problem?escH(s.problem):(s.kind==='drive'?'Google Drive':'Pinterest')+', checked '+ago(s.checked_at)}</span><button data-src="${s.id}" aria-label="Stop following ${escA(s.label)}">×</button></span>`).join('')}</div>`:''}
-    ${!isClient()&&list.some(i=>!i.edited&&!i.theme)?`<div class="sortbar"><span>${plural(list.filter(i=>!i.edited&&!i.theme).length,'reference')} for Claude to look at and sort</span><button class="btn sm" id="askClaude">Copy message for Claude</button></div>`:''}</div>`;
+    ${useAI()&&list.some(i=>!i.edited&&!i.theme)?`<div class="sortbar"><span>${plural(list.filter(i=>!i.edited&&!i.theme).length,'reference')} for Claude to look at and sort</span><button class="btn sm" id="askClaude">Copy message for Claude</button></div>`:''}</div>`;
 }
 function topTopics(list){const c={};list.forEach(i=>{if(i.theme)c[i.theme]=(c[i.theme]||0)+1;});return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,5);}
 /* Instagram's own embed, loaded only when asked for. */
@@ -27,17 +27,14 @@ function wireVariety(body){
   body.querySelectorAll('.vtile').forEach(b=>b.addEventListener('click',()=>{hub.rt=hub.rt===b.dataset.k?'':b.dataset.k;hub.shown=60;fb('selection');renderIdeas();}));
   if($('askClaude'))$('askClaude').addEventListener('click',()=>copyText(`In my Enfolio connector, sort the references in the space "${space().name}". Call unsorted_references, look at each picture and its words, then call sort_references with the kind of reel, topic and style. Repeat until none are left. Then tell me the variety of reels this space is after, and how many of each.`));
   body.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',async()=>{
-    if(!confirm('Stop following this? What it already brought in stays.'))return;
+    if(!await ask('Stop following this?','What it already brought in stays.','Stop following'))return;
     const {error}=await supabaseC.from('ref_sources').delete().eq('id',b.dataset.src);
     if(error){fb('error');toast('That did not work. Try again.');return;}
     hub.sources=hub.sources.filter(s=>s.id!==b.dataset.src);fb('warning');renderIdeas();
   }));
   body.querySelectorAll('[data-rt]').forEach(s=>s.addEventListener('change',async()=>{
     const i=hub.items.find(x=>x.id===s.dataset.rt);
-    if(!isClient()){patchItem(i,{reel_type:s.value});return;}
-    const {data,error}=await supabaseC.rpc('set_ref_type',{item:i.id,kind_of_reel:s.value});
-    if(error||!data){fb('error');toast('That did not save. Try again.');renderIdeas();return;}
-    i.reel_type=s.value;i.edited=true;fb('selection');renderIdeas();
+    if(await patchItem(i,{reel_type:s.value}))fb('selection');
   }));
 }
 
@@ -70,8 +67,8 @@ function wireSources(){
     $('museKeyBox').hidden=!data.key;$('museKeyBox').textContent=data.key||'';$('museKey').textContent=have?'Make a new key':'Make my key';$('museOff').hidden=!have;
     $('museState').textContent=data.key?'Copy this key now. It is shown once, and it can only add references to your space.':data.used?'Muse last used your key '+ago(data.used)+'.':have?'You have a key that has not been used yet.':'';
   };
-  $('museKey').addEventListener('click',()=>{if($('museOff').hidden||confirm('Make a new key? The old one stops working.'))state('new');});
-  $('museOff').addEventListener('click',()=>{if(confirm('Turn off your key? Muse will stop adding your saves.'))state('off');});
+  $('museKey').addEventListener('click',async()=>{if($('museOff').hidden||await ask('Make a new key?','The old one stops working.','Make a new key'))state('new');});
+  $('museOff').addEventListener('click',async()=>{if(await ask('Turn off your key?','Muse will stop adding your saves.','Turn off'))state('off');});
   $('musebox').addEventListener('toggle',()=>{if($('musebox').open)state('see',true);},{once:true});
 }
 function drawSources(){if($('srcList'))$('srcList').innerHTML=hub.sources.map(s=>`<div class="srcdone">${icon('done')}<span class="t">${escH(s.label||s.ref)}</span><span class="muted">${s.kind==='drive'?'Drive':'Pinterest'}, ${s.found}</span></div>`).join('');}

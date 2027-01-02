@@ -32,11 +32,6 @@ let hubReq=0;
 async function hubLoad(again){
   const req=++hubReq;
   if(!supabaseC||!authUser||!wsId){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'out'});hubRender();return;}
-  if(isClient()){
-    try{const [all,insights,sources]=await Promise.all([fetchAll('hub_items','created_at'),fetchAll('hub_insights','captured_on'),fetchAll('ref_sources','created_at')]);const items=all.filter(i=>i.status!=='archived');if(req===hubReq)Object.assign(hub,{items,insights,sources,messages:[],syncs:[],subs:[],kind:'save',state:'ready'});}
-    catch(e){if(req!==hubReq)return;console.error(e);hub.state='error';}
-    if(req===hubReq){hubRender();if(!again&&hub.state==='ready')refreshSources();}return;
-  }
   if(RO){Object.assign(hub,{items:[],insights:[],messages:[],syncs:[],subs:[],state:'ro'});hubRender();return;}
   try{
     const [items,insights,messages,subs,sources,syncs,muse]=await Promise.all([
@@ -110,10 +105,12 @@ const postOf=i=>posts.find(p=>p.hubId===i.id);
 function renderIdeas(){
   const body=$('ideaBody');
   const ready=hub.state==='ready';
-  $('ideaTitle').textContent=isClient()?'References':{idea:'Ideas',save:'Saves',trend:'Trends'}[hub.kind];
+  $('ideaTitle').textContent={idea:'Ideas',save:'Saves',trend:'Trends'}[hub.kind];
   $('ideaAcct').style.display=ready&&accounts().length>1?'':'none';$('ideaQ').style.display=ready?'':'none';
-  $('ideaAnn').textContent=ready&&!isClient()?lastPull('ideas','saves','trends')+pullLate('saves'):'';
+  $('askPosts').hidden=!(ready&&hub.kind==='idea'&&useAI());
+  $('ideaAnn').textContent=ready?lastPull('ideas','saves','trends')+pullLate('saves'):'';
   if(hubBlocked(body))return;
+  if(hub.kind==='trend'&&!can('trends')){body.innerHTML=premiumHTML();return;}
   fillSelect($('ideaAcct'),[['','All accounts'],...accounts().map(a=>[a,a])],hub.account);
   const q=hub.q.toLowerCase();
   let list=hub.items.filter(i=>i.kind===hub.kind&&(!hub.account||!i.account||i.account===hub.account)&&(activeFolder==='all'||(i.folder||'')===activeFolder)
@@ -126,7 +123,7 @@ function renderIdeas(){
   }
   if(!list.length){
     const any=hub.items.some(i=>i.kind===hub.kind);
-    body.innerHTML=`<div class="hub-empty"><b>${any?'Nothing matches':'Nothing here yet'}</b>${any?'':isClient()||hub.kind==='save'?'<button class="btn" onclick="openRefs()">Add references</button>':'<button class="btn" onclick="openConnect()">Connect Claude and Muse</button>'}</div>`;
+    body.innerHTML=`<div class="hub-empty"><b>${any?'Nothing matches':'Nothing here yet'}</b>${any?'':hub.kind==='save'?'<button class="btn" onclick="openRefs()">Add references</button>':useAI()?'<button class="btn" onclick="openConnect()">Connect Claude and Muse</button>':hub.kind==='idea'?'<button class="btn" onclick="openIdea()">New idea</button>':''}</div>`;
     return;
   }
   if(hub.kind==='idea'){
@@ -142,17 +139,18 @@ function renderIdeas(){
   const more=list.length-hub.shown;list=list.slice(0,hub.shown);
   body.innerHTML=(hub.kind==='save'?varietyHTML(full):'')+'<div class="rows">'+list.map(i=>{
     const u=safeUrl(i.url);
-    return `<div class="hrow" ${isClient()?'':'draggable="true" '}data-id="${i.id}"><div class="${safeUrl(i.image)?'withpic':''}">${safeUrl(i.image)?`<a href="${escA(i.image)}" target="_blank" rel="noopener noreferrer"><img src="${escA(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`:''}<div><b>${escH(i.title)}</b>${notes(i)}
-      ${[(escH([i.source==='client'&&!isClient()&&'From your client',i.kind==='save'&&i.url&&!i.creator&&i.source!=='muse'&&i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),i.creator&&'@'+i.creator.replace(/^@/,''),i.theme].filter(Boolean).join(', ')))].map(t=>t&&`<div class="m">${t}</div>`).join('')}</div></div>
-      <div class="acts">${i.kind==='save'&&(i.reel_type||isClient()||space().kind==='client')?`<select class="rt" data-rt="${i.id}" aria-label="Kind of reel for ${escA(i.title)}">${['',...new Set([...REEL_TYPES,i.reel_type].filter(Boolean))].map(t=>`<option value="${escA(t)}"${t===(i.reel_type||'')?' selected':''}>${escH(t||'Not sorted')}</option>`).join('')}</select>`:''}${i.kind==='save'&&!safeUrl(i.image)&&igPost(u)?`<button class="sqbtn" data-pv="${escA(igPost(u))}" aria-expanded="false" ${tip('Preview')}>${icon('eye')}</button>`:''}${isClient()?'':`<button class="sqbtn" data-a="idea" data-id="${i.id}" ${tip('Make an idea')}>${icon('idea')}</button>`}${u?`<a class="sqbtn" href="${escA(u)}" target="_blank" rel="noopener noreferrer" ${tip('Open the link')}>${icon('go')}</a>`:''}
-      ${isClient()?`<button class="sqbtn danger" data-a="drop" data-id="${i.id}" ${tip('Remove')}>${icon('x')}</button>`:`<button class="sqbtn" data-a="hide" data-id="${i.id}" ${tip('Archive')}>${icon('archive')}</button>`}</div>${checkedOn(i)}</div>`;}).join('')+'</div>'+(more>0?`<button class="btn" id="refMore" style="margin:14px auto;display:block">Show ${Math.min(more,60)} more</button>`:'');
+    return `<div class="hrow" draggable="true" data-id="${i.id}"><div class="${safeUrl(i.image)?'withpic':''}">${safeUrl(i.image)?`<a href="${escA(i.image)}" target="_blank" rel="noopener noreferrer"><img src="${escA(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`:''}<div><b>${escH(i.title)}</b>${notes(i)}
+      ${[(escH([i.source==='client'&&!isClient()&&'From your client',i.kind==='save'&&i.url&&!i.creator&&i.source!=='muse'&&i.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),i.creator&&'@'+i.creator.replace(/^@/,''),i.theme].filter(Boolean).join(', ')))].map(t=>t&&`<div class="m">${t}</div>`).join('')}${i.kind==='trend'?fitsHTML(i):''}</div></div>
+      <div class="acts">${i.kind==='save'&&(i.reel_type||space().kind==='client')?`<select class="rt" data-rt="${i.id}" aria-label="Kind of reel for ${escA(i.title)}">${['',...new Set([...REEL_TYPES,i.reel_type].filter(Boolean))].map(t=>`<option value="${escA(t)}"${t===(i.reel_type||'')?' selected':''}>${escH(t||'Not sorted')}</option>`).join('')}</select>`:''}${i.kind==='save'&&!safeUrl(i.image)&&igPost(u)?`<button class="sqbtn" data-pv="${escA(igPost(u))}" aria-expanded="false" ${tip('Preview')}>${icon('eye')}</button>`:''}<button class="sqbtn" data-a="idea" data-id="${i.id}" ${tip('Make an idea')}>${icon('idea')}</button>${u?`<a class="sqbtn" href="${escA(u)}" target="_blank" rel="noopener noreferrer" ${tip('Open the link')}>${icon('go')}</a>`:''}
+      ${isClient()&&i.source==='client'&&i.added_by===authUser.id?`<button class="sqbtn danger" data-a="drop" data-id="${i.id}" ${tip('Remove')}>${icon('x')}</button>`:`<button class="sqbtn" data-a="hide" data-id="${i.id}" ${tip('Archive')}>${icon('archive')}</button>`}</div>${checkedOn(i)}</div>`;}).join('')+'</div>'+(more>0?`<button class="btn" id="refMore" style="margin:14px auto;display:block">Show ${Math.min(more,60)} more</button>`:'');
   if(hub.kind==='save')wireVariety(body);
   if($('refMore'))$('refMore').addEventListener('click',()=>{hub.shown+=60;renderIdeas();});
   dragItems(body);
-  body.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{
+  body.querySelectorAll('[data-fit]').forEach(b=>b.addEventListener('click',()=>showSave(b.dataset.fit)));
+  body.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',async()=>{
     const i=hub.items.find(x=>x.id===b.dataset.id);
     if(b.dataset.a==='drop'){
-      if(confirm('Remove this reference?'))supabaseC.rpc('drop_ref',{item:i.id}).then(({data,error})=>{if(error||!data){fb('error');toast('That did not work. Try again.');return;}hub.items=hub.items.filter(x=>x!==i);fb('warning');hubRender();});
+      if(await ask('Remove this reference?','It is removed for everyone in this space.','Remove'))supabaseC.rpc('drop_ref',{item:i.id}).then(({data,error})=>{if(error||!data){fb('error');toast('That did not work. Try again.');return;}hub.items=hub.items.filter(x=>x!==i);fb('warning');hubRender();});
       return;
     }
     if(b.dataset.a==='hide'){fb('warning');patchItem(i,{status:'archived'});}
@@ -175,6 +173,7 @@ function openIdea(id,seed){
   const inCal=i&&postOf(i);
   $('hPost').style.display=i?'':'none';$('hPost').disabled=!!inCal;
   $('hPost').textContent=inCal?'Already in your posts':'Add to calendar';
+  $('hDel').style.display=i?'':'none';$('hScript').hidden=!(i&&useAI());
   $('hArch').style.display=i?'':'none';$('hArch').textContent=v.status==='archived'?'Restore':'Archive';
   $('hubOverlay').classList.add('on');$('hName').focus();
 }
@@ -188,12 +187,33 @@ async function saveIdea(){
   if(!f.title)return badIdea('Give the idea a title.');
   if(f.url&&!safeUrl(f.url))return badIdea('The link needs to start with https://');
   if(hub.editing){const i=hub.editing;return await patchItem(i,f)?i:null;}
-  const {data,error}=await supabaseC.from('hub_items').insert({...f,workspace_id:wsId,kind:'idea',external_id:'you:'+crypto.randomUUID(),source:'you',edited:true}).select().single();
+  const {data,error}=await supabaseC.from('hub_items').insert({...f,workspace_id:wsId,kind:'idea',external_id:'you:'+crypto.randomUUID(),source:isClient()?'client':'you',edited:true}).select().single();
   if(error){console.error(error);return badIdea('That did not save. Try again.');}
   hub.items.unshift(data);hubRender();return data;
 }
 async function saveIdeaClose(){if(await saveIdea()){closeIdea();fb('success');}}
 async function archiveIdea(){const i=hub.editing;closeIdea();if(i.status!=='archived')fb('warning');await patchItem(i,{status:i.status==='archived'?'idea':'archived'});}
+async function deleteIdea(){
+  const i=hub.editing;if(!i||!await ask('Delete this idea?',`“${i.title}” is deleted for everyone in this space. This can't be undone. Archive keeps it.`,'Delete'))return;
+  const {error}=await supabaseC.from('hub_items').delete().eq('id',i.id);
+  if(error){console.error(error);fb('error');toast('That did not work. Try again.');return;}
+  hub.items=hub.items.filter(x=>x!==i);closeIdea();fb('warning');hubRender();
+}
+/* ---------- Premium: trends next to what you saved, scripts and suggestions. Claude does the writing, through the connector ---------- */
+const premiumHTML=()=>`<div class="hub-empty"><b>Trends is part of Premium</b><p>${PREMIUM_LIST}</p><a class="btn" href="mailto:jae3njae@gmail.com?subject=Enfolio%20Premium">Ask about Premium</a></div>`;
+const words=i=>new Set([i.title,i.hook,i.body,i.theme].join(' ').toLowerCase().replace(/^checked .*$/gm,'').match(/[\p{L}\p{N}]{5,}/gu)||[]);
+const PLAIN_WORDS=new Set('about after again audio before being check could every first found instagram maybe other photo photos piece quick reels right sound their there these thing things think those through today under until using video videos wants where which while whole would yours'.split(' '));
+/* Saves that go with a trend: the same folder or topic counts most, then words they share. */
+function fits(t){
+  const tw=[...words(t)].filter(w=>!PLAIN_WORDS.has(w));
+  return hub.items.filter(i=>i.kind==='save'&&i.status!=='archived').map(i=>{const sw=words(i);return [i,(t.folder&&i.folder===t.folder?2:0)+(t.theme&&i.theme===t.theme?2:0)+tw.filter(w=>sw.has(w)).length];})
+    .filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i])=>i);
+}
+const fitsHTML=t=>{const f=fits(t);return f.length?`<div class="m fits">From your saves: ${f.map(i=>`<button data-fit="${i.id}">${escH(i.title)}</button>`).join('')}</div>`:'';};
+function showSave(id){hub.kind='save';hub.cat='';hub.rt='';hub.shown=1e4;activeFolder='all';go('ideas');renderIdeas();renderSidebar();const r=document.querySelector(`.hrow[data-id="${id}"]`);if(r){r.scrollIntoView({block:'center'});FB.move(r,'settle');}}
+const forClaude=()=>`In my Enfolio connector, in the space "${space().name}", `;
+$('hScript').addEventListener('click',async()=>{const i=await saveIdea();if(i)copyText(forClaude()+`open the idea "${i.title}" (id ${i.id}) and write its script: a hook for the first two seconds, a shot list with what I say or show in each shot, and a caption. Look at my saves and recent posts first so it sounds like me. Show me the script, then save it to that idea with update_item.`,'Paste this into Claude');});
+$('askPosts').addEventListener('click',()=>copyText(forClaude()+`suggest 5 posts for the next two weeks. Start from my saved folders, my newest trends and the posts that did best in my insights. Don't repeat anything in my calendar or ideas. For each, give a title, a hook, the format, why it fits and a date, and save them with save_items as ideas with a planned_date.`,'Paste this into Claude'));
 /* The idea becomes a normal Enfolio post, linked back by hubId. */
 async function ideaToPost(){
   const i=await saveIdea();
@@ -231,7 +251,7 @@ function renderMessages(){
     let foot='',acts='';
     if(m.status==='new'){
       foot=`<div class="replybox"><textarea maxlength="1000" aria-label="Reply to ${escA(m.person)}" placeholder="Write a reply">${escH(replyText[m.id]??m.draft_reply)}</textarea>
-        <div class="r">${m.kind==='comment'?b('send','Send with Muse','primary')+b('copy','Copy reply'):b('copy','Copy reply','primary')}</div></div>`;
+        <div class="r">${m.kind==='comment'&&!isClient()?b('send','Send with Muse','primary')+b('copy','Copy reply'):b('copy','Copy reply','primary')}</div></div>`;
       acts=ig+b('replied','Mark replied')+b('done','No reply needed');
     }else if(m.status==='sending'){
       foot=`<div class="draft"><div class="m">${m.claimed_at?'Muse picked this up '+ago(m.claimed_at)+'. It may be waiting for you to approve it in Muse. Check Instagram before you send it again.':'Muse picks this up the next time it checks, then asks you to approve it.'}</div><p>${escH(m.reply)}</p></div>`;
@@ -287,7 +307,7 @@ function renderList(body){
   body.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',async()=>{
     const s=hub.subs.find(x=>x.id===b.closest('.hrow').dataset.id);
     if(b.dataset.s==='toggle'){if(await patch('hub_subscribers',s,{active:!s.active}))fb('success');return;}
-    if(!confirm('Delete '+s.email+'? Muse could add them again later. Use Unsubscribe if they asked to stop.'))return;
+    if(!await ask('Delete '+s.email+'?','Muse could add them again later. Use Unsubscribe if they asked to stop.','Delete'))return;
     const {error}=await supabaseC.from('hub_subscribers').delete().eq('id',s.id);
     if(error){fb('error');toast('That did not work. Try again.');return;}
     hub.subs=hub.subs.filter(x=>x!==s);fb('warning');hubRender();
@@ -302,14 +322,14 @@ async function addSub(e){
   if(error){console.error(error);fb('error');toast('That did not save. Try again.');return;}
   $('subEmail').value=$('subName').value='';hub.subs.unshift(data);fb('success');hubRender();
 }
-async function copyText(t){try{await navigator.clipboard.writeText(t);fb('success');toast('Copied');}catch(e){fb('error');toast('Copy was blocked. Select the text and copy it.');}}
+async function copyText(t,say){try{await navigator.clipboard.writeText(t);fb('success');toast(say?'Copied. '+say:'Copied');}catch(e){fb('error');toast('Copy was blocked. Select the text and copy it.');}}
 
 /* ---------- insights ---------- */
 const METRIC={followers:'Followers',views:'Views',viewers:'Viewers (estimate)',reach:'Reach',profile_visits:'Profile visits',likes:'Likes',comments:'Comments',shares:'Shares',saves:'Saves'};
 const secs=s=>{if(s==null)return '–';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+s%60+'s':s+'s';};
 /* For accounts Muse can't read, such as a client's. An empty box stays missing and never becomes 0. */
 function openNumbers(){
-  if(hub.state!=='ready'||RO||isClient())return;
+  if(hub.state!=='ready'||RO)return;
   const acc=hub.insAcct||'@'+((space().instagram||[])[0]||''),f=(id,t,x='')=>`<div class="field"><label class="lab" for="${id}">${t}</label><input id="${id}" inputmode="numeric" autocomplete="off" ${x}></div>`;
   panel('Add numbers',`<p class="muted" style="margin-bottom:14px">Copy these from Insights in the Instagram app, with the last 30 days selected. Leave out anything you can't see.</p><form id="nmForm">
     <div class="two">${f('nmAcc','Account',`inputmode="text" value="${escA(acc.length>1?acc:'')}"`)}<div class="field"><label class="lab" for="nmDay">Date</label><input id="nmDay" type="date" max="${fmtKey(new Date())}" value="${fmtKey(new Date())}"></div>${f('nm_followers','Followers')}${f('nm_views','Views')}${f('nm_viewers','Viewers')}${f('nm_profile_visits','Profile visits')}</div>
@@ -328,10 +348,10 @@ function openNumbers(){
 }
 function renderInsights(){
   const body=$('insBody'),ready=hub.state==='ready';
-  $('insAnn').textContent=ready&&!isClient()?lastPull('insights')+pullLate('insights'):'';
+  $('insAnn').textContent=ready?lastPull('insights')+pullLate('insights'):'';
   if(hubBlocked(body))return;
   const accts=[...new Set(hub.insights.map(r=>r.account))].sort();
-  if(!accts.length&&isClient()){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b></div>';return;}
+  if(!accts.length&&isClient()){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b><p>Type them in from your Instagram insights, or wait for your manager to add them.</p><button class="btn" onclick="openNumbers()">Add numbers</button></div>';return;}
   if(!accts.length&&space()&&space().kind==='client'){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b><p>Muse can only read your own accounts, so type in this client\'s numbers from their Instagram insights. They see them too.</p><button class="btn" onclick="openNumbers()">Add numbers</button></div>';return;}
   if(!accts.length){body.innerHTML='<div class="hub-empty"><b>No numbers yet</b><button class="btn" onclick="openConnect()">Connect Claude and Muse</button></div>';return;}
   if(!accts.includes(hub.insAcct))hub.insAcct=accts[0];
@@ -392,7 +412,9 @@ async function openConnect(){
   if(hub.state!=='ready'){if(hub.state==='out')openAuth();return;}
   $('conUrl').textContent=connectorUrl();
   $('conMuse').textContent=museSetup(['enfolio_overview','list_items','save_items','record_insights','get_insights','save_messages','list_messages','replies_to_send','reply_sent'],'enfolio_overview');
-  $('conRoutine').textContent=MUSE_ROUTINES;
+  // Ideas and trends are Premium, and only the owner of a space can make a key for it.
+  $('conRoutine').textContent=can('trends')?MUSE_ROUTINES:MUSE_ROUTINES.replace(/Then add up to 5 post ideas and 3 current trends \(.*?\), and record/,'Then record');
+  $('conClaude').hidden=!can('claude');$('conLock').hidden=can('claude');$('conMuseSec').hidden=wsRole!=='owner';
   $('conNew').textContent='';$('conNew').style.display='none';
   $('conOverlay').classList.add('on');
   renderKeys();
@@ -404,7 +426,7 @@ async function renderKeys(){
   if(error){el.textContent='Could not load your keys.';return;}
   el.innerHTML=data.map(k=>`<div class="hrow"><div>Key made ${dayName(k.created_at.slice(0,10))}, ${k.last_used_at?'last used '+ago(k.last_used_at):'not used yet'}</div><button class="btn sm danger" data-id="${k.id}">Turn off</button></div>`).join('');
   el.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{
-    if(!confirm('Turn off this key? Muse will stop updating Enfolio until you give it a new one.'))return;
+    if(!await ask('Turn off this key?','Muse will stop updating Enfolio until you give it a new one.','Turn off'))return;
     const {error}=await supabaseC.from('connector_tokens').delete().eq('id',b.dataset.id);
     fb(error?'error':'warning');toast(error?'That did not work. Try again.':'Key turned off');renderKeys();
   }));

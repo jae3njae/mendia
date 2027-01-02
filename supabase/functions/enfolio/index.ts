@@ -19,7 +19,7 @@ const db: SupabaseClient = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-type Ctx = { ws: string; source: string; member?: string; spaces?: { id: string; name: string }[] };
+type Ctx = { ws: string; source: string; member?: string; spaces?: { id: string; name: string }[]; free?: boolean; locked?: boolean };
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -31,6 +31,8 @@ async function sha256(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+const plan = async (ws: string) => must(await db.rpc("space_plan", { ws })) as string;
 
 async function authenticate(req: Request): Promise<Ctx | null> {
   const token = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(\S+)$/i)?.[1];
@@ -44,13 +46,17 @@ async function authenticate(req: Request): Promise<Ctx | null> {
       if (m?.role !== "client") return null;
     }
     await db.from("connector_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
-    return { ws: data.workspace_id, source: data.name, member: data.user_id ?? undefined };
+    return { ws: data.workspace_id, source: data.name, member: data.user_id ?? undefined, free: await plan(data.workspace_id) === "free" };
   }
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
-  // Only spaces this person owns. Each call to a tool picks one, so a client's content never lands in another space.
-  const { data: spaces } = await db.from("workspaces").select("id,name").eq("owner", data.user.id).order("kind", { ascending: false }).order("name");
-  return spaces?.length ? { ws: spaces[0].id, source: "claude", spaces } : null;
+  // Only spaces this person owns or manages, and only premium ones: Claude is part of Premium. Each call to a tool picks one, so a client's content never lands in another space.
+  const own = must(await db.from("workspaces").select("id,name").eq("owner", data.user.id).order("kind", { ascending: false }).order("name")) as { id: string; name: string }[];
+  const managed = must(await db.from("workspace_members").select("workspaces(id,name)").eq("user_id", data.user.id).eq("role", "manager")) as unknown as { workspaces: { id: string; name: string } }[];
+  const all = [...own, ...managed.map((m) => m.workspaces)];
+  if (!all.length) return null;
+  const plans = await Promise.all(all.map((s) => plan(s.id))), spaces = all.filter((_, i) => plans[i] === "premium");
+  return { ws: spaces[0]?.id ?? "", source: "claude", spaces, locked: !spaces.length };
 }
 
 const text = (max: number) => z.string().trim().max(max);
@@ -151,7 +157,7 @@ function build(c: Ctx) {
   const add = <S extends z.ZodRawShape>(name: string, info: Info, shape: S, run: (a: z.infer<z.ZodObject<S>>) => Promise<unknown>) =>
     tool(s, name, info, shape, run, c);
   if (c.spaces) {
-    s.registerTool("list_spaces", { title: "List spaces", description: "The user's own space and a separate one for each client. Never mix content between them.", annotations: read, inputSchema: {} },
+    s.registerTool("list_spaces", { title: "List spaces", description: "The user's own space, a separate one for each client, and any creator's space they manage. Never mix content between them.", annotations: read, inputSchema: {} },
       () => Promise.resolve(reply(c.spaces)));
   }
 
@@ -249,6 +255,7 @@ function build(c: Ctx) {
         external_id: text(300).min(1).optional().describe("Your own stable id, if you have one"), ...fields,
       })).min(1).max(100),
     }, async ({ items }) => {
+    if (c.free && items.some((i) => i.kind === "trend")) throw new Error("Trends are part of Enfolio Premium, and this space is on the free plan. Nothing was saved. Send the ideas and saves again without trends");
     const rows = new Map<string, Record<string, unknown>>();
     for (const i of items) {
       const external_id = keyFor(i);
@@ -572,7 +579,7 @@ async function references(req: Request) {
   const { data: w } = await db.from("workspaces").select("owner").eq("id", ws).maybeSingle();
   const { data: m } = await db.from("workspace_members").select("role").eq("workspace_id", ws).eq("user_id", uid).maybeSingle();
   const owner = w?.owner === uid;
-  if (!w || (!owner && m?.role !== "client")) return out({ error: "not allowed" }, 403);
+  if (!w || (!owner && !["client", "manager"].includes(m?.role))) return out({ error: "not allowed" }, 403);
 
   type Row = Source & { id: string; added_by: string; checked_at: string | null };
   let todo: Row[];
@@ -584,11 +591,11 @@ async function references(req: Request) {
     todo = [{ ...fresh, id: "", added_by: uid, checked_at: null }];
   } else {
     // Checked at most once every 12 hours, the longest-waiting first.
-    let q = db.from("ref_sources").select("id,kind,ref,resource_key,url,added_by,checked_at").eq("workspace_id", ws)
+    const q = db.from("ref_sources").select("id,kind,ref,resource_key,url,added_by,checked_at").eq("workspace_id", ws)
       .or(`checked_at.is.null,checked_at.lt.${new Date(Date.now() - 432e5).toISOString()}`);
-    if (!owner) q = q.eq("added_by", uid);
     todo = must(await q.order("checked_at", { nullsFirst: true }).limit(5)) as Row[];
   }
+  const clients = new Set((must(await db.from("workspace_members").select("user_id").eq("workspace_id", ws).eq("role", "client")) as { user_id: string }[]).map((x) => x.user_id));
   let added = 0, found = 0, label = "";
   for (const s of todo) {
     try {
@@ -597,7 +604,7 @@ async function references(req: Request) {
       label = got.label; found += got.items.length;
       const { id } = must(await db.from("ref_sources").upsert({ workspace_id: ws, kind: s.kind, ref: s.ref, resource_key: s.resource_key, url: s.url, added_by: s.added_by, label: got.label, found: got.items.length, problem: "", checked_at: new Date().toISOString() },
         { onConflict: "workspace_id,kind,ref,added_by" }).select("id").single()) as { id: string };
-      const mine = s.added_by === w.owner, { count } = await db.from("hub_items").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("kind", "save");
+      const mine = !clients.has(s.added_by), { count } = await db.from("hub_items").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("kind", "save");
       const rows = got.items.slice(0, Math.max(0, MAX_REFS - (count ?? 0))).map(({ key, ...i }) => ({ ...i, kind: "save", external_id: (mine ? "" : `client:${s.added_by}:`) + key, category: s.kind === "drive" ? "Google Drive" : "Pinterest",
         source: mine ? "you" : "client", added_by: s.added_by, workspace_id: ws, source_id: id }));
       const keyed = [...new Map(rows.map((x) => [x.external_id, x])).values()];
@@ -627,6 +634,7 @@ Deno.serve(async (req) => {
   try {
     const ctx = await authenticate(req);
     if (!ctx) return unauthorized();
+    if (ctx.locked) return json({ error: "Claude is part of Enfolio Premium, and your space is on the free plan." }, 403);
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405, { allow: "POST" });
     const parsedBody = await req.json().catch(() => undefined);
     // One call per request: a batch could run calls for two spaces at the same time.

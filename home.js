@@ -30,7 +30,7 @@ async function refile(from,to){
 }
 async function removeFolder(f){
   const n=folderCount(f);
-  if(!confirm(`Remove the folder “${f}”?`+(n?` The ${plural(n,'item')} inside will move to Unfiled. Nothing is deleted.`:'')))return;
+  if(!await ask(`Remove the folder “${f}”?`,n?`The ${plural(n,'item')} inside will move to Unfiled. Nothing is deleted.`:'The folder is empty.','Remove'))return;
   if(!await refile(f,''))return;
   folders=folders.filter(x=>x!==f);posts.forEach(p=>{if(p.folder===f)p.folder=null;});
   if(activeFolder===f)activeFolder='all';
@@ -74,11 +74,10 @@ function renderSidebar(){
   if(!show||(folderEdit&&document.activeElement===$('folderName')))return;
   const acts=[],row=(ic,label,n,on,act)=>`<button class="srow${on?' on':''}" data-i="${acts.push(act)-1}"${on?' aria-current="true"':''}>${icon(ic)}<span class="t">${escH(label)}</span>${n==null?'':`<span class="c">${n}</span>`}</button>`;
   let h='';
-  if(pg==='ideas'&&isClient()){h+=row('save','Your references',hub.items.length,true,()=>{});}
-  else if(pg==='ideas'){
+  if(pg==='ideas'){
     const k=(v)=>hub.items.filter(i=>i.kind===v&&i.status!=='archived').length;
     const set=kind=>()=>{hub.kind=kind;hub.cat='';hub.rt='';hub.shown=60;hub.status='open';renderIdeas();renderSidebar();};
-    h+=row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',k('trend'),hub.kind==='trend',set('trend'));
+    h+=row('idea','My ideas',openIdeas().length,hub.kind==='idea',set('idea'))+row('save','Saves',k('save'),hub.kind==='save',set('save'))+row('trend','Trends',can('trends')?k('trend'):null,hub.kind==='trend',set('trend'));
     if(hub.kind==='idea'){
       h+='<h3>Status</h3>'+[['open','All open','posts'],['idea','Idea','dot'],['next','Up next','next'],['filming','Filming','film'],['editing','Editing','edit'],['posted','Posted','done'],['archived','Archived','archive']]
         .map(([v,t,i])=>row(i,t,v==='open'?openIdeas().length:hub.items.filter(x=>x.kind==='idea'&&x.status===v).length,hub.status===v,()=>{hub.status=v;renderIdeas();renderSidebar();})).join('');
@@ -96,7 +95,7 @@ function renderSidebar(){
   }else{
     h+=[['all','All posts','posts'],['draft','Draft','dot'],['scheduled','Scheduled','half'],['posted','Posted','done']].map(([v,t,i])=>row(i,t,posts.filter(p=>v==='all'||p.status===v).length,invFilter===v,()=>{invFilter=v;if(v==='all')activeFolder='all';renderInventory();renderSidebar();})).join('');
   }
-  if((pg==='inventory'||pg==='ideas')&&!isClient()){
+  if(pg==='inventory'||pg==='ideas'){
     const count=f=>pg==='inventory'?posts.filter(p=>(p.folder||'')===f).length:hub.items.filter(i=>i.kind===hub.kind&&(i.folder||'')===f&&(hub.kind==='idea'?!['archived','posted'].includes(i.status):i.status!=='archived')).length;
     const input=v=>`<input id="folderName" maxlength="60" aria-label="Folder name" placeholder="Folder name" value="${escA(v||'')}">`;
     h+='<h3>Folders</h3>'+allFolders().map(f=>folderEdit&&folderEdit.name===f?input(f):`<div class="fwrap"><button class="srow${activeFolder===f?' on':''}" data-folder="${escA(f)}">${icon('folder')}<span class="t">${escH(f)}</span><span class="c">${count(f)}</span></button><button class="more" data-more="${escA(f)}" aria-label="Rename or remove ${escA(f)}">${icon('more')}</button></div>`).join('')
@@ -126,7 +125,7 @@ function igHandles(){
 }
 function buildHome(){
   const tile=(cls,page,title,body)=>`<section class="tile ${cls}"><div class="hd"><button class="go" data-page="${page}">${title}</button><span class="arrow">${icon('go')}</span></div><div class="tb" style="display:flex;flex-direction:column;gap:10px;flex:1"></div>${body||''}</section>`;
-  $('page-home').innerHTML=`<div class="homehead"><h1 id="homeDate"></h1><button class="btn sm" id="homeSpace" aria-label="Switch space" hidden><span></span><span aria-hidden="true">▾</span></button><div class="sp"></div><button class="btn refadd" id="homeRef">${icon('plus')}Add references</button><button class="btn hubonly" id="homeIdea">${icon('plus')}New idea</button><button class="btn primary mut" id="homePost">${icon('plus')}New post</button></div>
+  $('page-home').innerHTML=`<div class="homehead"><h1 id="homeDate"></h1><button class="btn sm" id="homeSpace" aria-label="Switch space" hidden><span></span><span aria-hidden="true">▾</span></button><div class="sp"></div><button class="btn refadd" id="homeRef">${icon('plus')}Add references</button><button class="btn" id="homeIdea">${icon('plus')}New idea</button><button class="btn primary mut" id="homePost">${icon('plus')}New post</button></div>
     <div class="bento">${tile('t-next dark','calendar','Next posts')}${tile('t-insp','ideas:save','Inspiration')}
     <section class="tile t-ig"><div class="hd"><b id="igName">Instagram</b><a class="arrow up" id="igLink" style="pointer-events:auto" target="_blank" rel="noopener noreferrer" aria-label="Open the profile on Instagram">${icon('go')}</a></div><div class="seg up" id="igSeg" style="align-self:flex-start"></div><div class="igbox" id="igBox"></div></section>
     ${tile('t-prog','inventory','Progress')}${tile('t-film','ideas:idea','Film next')}${tile('t-msg','messaging','Messages')}${tile('t-ins','insights','Insights')}${tile('t-fold','inventory','Folders')}</div>`;
@@ -160,7 +159,7 @@ function renderHome(){
   tb('t-prog').innerHTML=progress({posted:cnt('posted'),scheduled:cnt('scheduled'),draft:cnt('draft')});
 
   const saves=hub.items.filter(i=>i.kind==='save'&&i.status!=='archived');
-  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,'',`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div>${isClient()||(space()&&space().kind==='client')?`<div class="foot muted">${mixLine(saves)}</div>`:''}`:none('save','Nothing saved yet');
+  tb('t-insp').innerHTML=!ready?quiet(off):saves.length?`<div class="lines">${saves.slice(0,5).map(i=>line(i.title,'',`data-save="${i.id}"`,safeUrl(i.image)?`<span class="th" style="background-image:url('${escA(encodeURI(i.image).replace(/'/g,'%27'))}')"></span>`:'')).join('')}</div>${space()&&space().kind==='client'?`<div class="foot muted">${mixLine(saves)}</div>`:''}`:none('save','Nothing saved yet');
 
   const rank={editing:0,filming:1,next:2,idea:3};
   const film=openIdeas().filter(i=>!postOf(i)).sort((a,b)=>rank[a.status]-rank[b.status]||(a.film_order??1e9)-(b.film_order??1e9));
@@ -184,7 +183,7 @@ function renderHome(){
   renderIg();
 }
 /* The mix a client wants, such as "How-to 12, Interview 4". */
-function mixLine(list){const m=mix(list).filter(([k])=>k!=='-').slice(0,3);return m.length?m.map(([k,v])=>escH(k)+' '+v.length).join(', '):plural(list.length,isClient()?'reference':'save');}
+function mixLine(list){const m=mix(list).filter(([k])=>k!=='-').slice(0,3);return m.length?m.map(([k,v])=>escH(k)+' '+v.length).join(', '):plural(list.length,'save');}
 function spark(rows){
   const y=rows.map(r=>r.followers),lo=Math.min(...y),hi=Math.max(...y);
   return `<svg class="spark foot" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${y.map((v,i)=>(100*i/(y.length-1)).toFixed(1)+','+(37-34*(v-lo)/((hi-lo)||1)).toFixed(1)).join(' ')}"/></svg>`;
@@ -216,24 +215,34 @@ function snapped(key,title){
 }
 
 /* ---------- settings ---------- */
-const THEMES=['classic','soft','navy'];
-const theme=()=>document.documentElement.dataset.theme||'soft';
-function setTheme(t,quiet){
-  if(!THEMES.includes(t))return;
-  document.documentElement.dataset.theme=t;
-  try{localStorage.setItem('mendia_theme',t);}catch(e){}
+/* Ready-made themes, or three colors of your own. theme.js works out the rest. */
+const SLOTS=['Menu and buttons','Page','Cards'],SWATCH=[['Midnight','#22282C'],['Dust','#E0E6EA'],['Snow','#FFFFFF'],['Earth','#E9E7E1']];
+function themed(quiet){
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--shell').trim();
-  document.querySelectorAll('[data-theme-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themePick===t));
-  if(!quiet)fb('selection');
+  document.querySelectorAll('[data-theme-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themePick===Theme.name()));
+  drawSlots();if(!quiet)fb('selection');
+}
+function setTheme(t,quiet){Theme.pick(t);themed(quiet);}
+function drawSlots(){
+  const ready=['classic','soft','navy'].includes(Theme.name()),c=Theme.colors().map(x=>x.toUpperCase());
+  if(!$('slots').children.length){
+    $('slots').innerHTML='<h3>Or pick your own three</h3>'+SLOTS.map((t,i)=>`<div class="slot" role="group" aria-label="${t}"><span>${t}</span>${SWATCH.map(([n,h])=>`<button data-fb="off" data-s="${i}" data-h="${h}" style="background:${h}" title="${n}" aria-label="${n}"></button>`).join('')}<label title="Any color"><input type="color" data-s="${i}" aria-label="${t}, any color"></label></div>`).join('');
+    const use=(i,h,quiet)=>{const c=Theme.name()==='own'?Theme.colors():[...Theme.BASE];c[i]=h.toUpperCase();Theme.own(c);themed(quiet);};
+    $('slots').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>use(+b.dataset.s,b.dataset.h)));
+    $('slots').querySelectorAll('input').forEach(b=>{b.addEventListener('input',()=>use(+b.dataset.s,b.value,true));b.addEventListener('change',()=>fb('selection'));});
+  }
+  const now=Theme.name()==='own'?c:Theme.BASE;
+  $('slots').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!ready&&now[b.dataset.s]===b.dataset.h));
+  $('slots').querySelectorAll('input').forEach(b=>{const h=now[b.dataset.s],own=!ready&&!SWATCH.some(s=>s[1]===h);if(document.activeElement!==b)b.value=h.toLowerCase();b.parentNode.className=own?'on':'any';b.parentNode.style.background=own?h:'';});
 }
 document.querySelectorAll('[data-theme-pick]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.themePick)));
-setTheme(theme(),true);
+themed(true);
 function drawSettings(){
   for(const k of ['touch','sound'])$('sw-'+k).setAttribute('aria-checked',FB.on[k]);
   $('sw-touch').disabled=!FB.canTouch;
   $('d-touch').textContent=FB.canTouch?'':'This device doesn\'t let websites use touch feedback';
 }
-function openSettings(){drawSettings();$('igInput').disabled=RO&&!isClient();$('igInput').value=igHandles().map(h=>'@'+h).join(', ');$('setOverlay').classList.add('on');}
+function openSettings(){drawSettings();$('igInput').disabled=RO;$('igInput').value=igHandles().map(h=>'@'+h).join(', ');$('setOverlay').classList.add('on');}
 function closeSettings(){
   if(!$('setOverlay').classList.contains('on'))return;
   $('setOverlay').classList.remove('on');
