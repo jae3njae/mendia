@@ -321,7 +321,7 @@ svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wid
 
 /* ---------- login, onboarding, spaces ---------- */
 .gate{position:fixed;inset:0;z-index:70;display:none;overflow-y:auto;padding:24px 14px;background:linear-gradient(135deg,var(--bg2),var(--bg))}
-.gate.on{display:grid;place-items:center}
+.gate.on{display:grid;align-items:safe center}
 .gate.on{grid-template-columns:minmax(0,440px);justify-content:center}.gcard{width:100%;max-width:100%;background:var(--panel);border-radius:26px;padding:30px;box-shadow:var(--lift)}
 .glogo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--key);color:#fff;font-weight:700;font-size:var(--t-l);margin-bottom:20px;box-shadow:var(--keysh)}
 .gcard h1{font-size:var(--t-xl);line-height:1.2;margin-bottom:6px;overflow-wrap:anywhere}.gcard h1+.muted{margin-bottom:20px;font-size:var(--t)}
@@ -329,14 +329,13 @@ svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .btn.wide{width:100%;min-height:46px}
 .pw{position:relative}.pw input{padding-right:70px}.pw button{position:absolute;right:5px;top:5px;height:32px;padding:0 11px;border-radius:8px;color:var(--soft);font-size:var(--t-s);font-weight:500}
 .field .pw+.muted,.field input+.muted{display:block;margin-top:5px}
-.gmsg{color:var(--red);min-height:22px;margin:2px 0 6px}.gmsg.ok{color:var(--ink)}
-.glinks{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:12px}.glinks button{min-height:36px;color:var(--soft);font-weight:500}.glinks button:hover{color:var(--ink)}
+.gmsg{color:var(--red);margin:2px 0 12px}.gmsg:empty{display:none}.gcard form .wide{margin-top:8px}.gmsg.ok{color:var(--ink)}
+.glinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px;margin:14px 0 -8px}.glinks button{min-height:36px;color:var(--soft);font-weight:500}.glinks button:hover{color:var(--ink)}
 .steps{display:flex;gap:6px;margin-bottom:20px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--hair)}.steps i.on{background:var(--accent)}
 .mini-ig{height:250px;min-height:0;box-shadow:inset 0 0 0 1px var(--hair);margin-bottom:14px;z-index:0}.mini-ig[hidden]{display:none}
 .help{background:var(--sub);border-radius:12px;padding:0 14px;margin-bottom:8px}.help summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
 .help p,.help ol{margin-bottom:12px}.help ol{padding-left:20px}.help a{color:inherit}
-.localbar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:16px;padding:9px 10px 9px 18px;box-shadow:0 0 0 1px var(--hair),0 16px 40px rgba(var(--sh),.22);max-width:94vw}
-.localbar[hidden],.setrow[hidden],#homeSpace[hidden]{display:none}
+.setrow[hidden],#homeSpace[hidden]{display:none}
 .rail .logo{border-radius:13px;color:inherit}.rail .logo:not(:disabled):hover{background:var(--rail-on)}
 #wsMenu{width:250px;max-height:70vh;overflow-y:auto}#wsMenu .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sinit{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--hov);font-weight:600;font-size:12px;flex:none}
@@ -496,8 +495,7 @@ body.ro .chip,body.ro .pcard,body.ro .mini{cursor:default}
   .overlay{align-items:flex-end;padding:0}.modal{border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%!important}
   .field input,.field textarea,.field select,.side input,.hub-sel{font-size:16px}
   .replybox textarea,.listadd input{font-size:16px}
-  .gcard{padding:24px 20px;border-radius:22px}.gate.on{place-items:start center}
-  .localbar{bottom:calc(86px + env(safe-area-inset-bottom));width:max-content}
+  .gcard{padding:24px 20px;border-radius:22px}
   .homehead h1{width:auto;flex:1 1 50%;font-size:var(--t-xl)}.homehead .btn{flex:1 1 38%}.homehead #homeSpace{flex:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

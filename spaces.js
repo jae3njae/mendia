@@ -1,7 +1,7 @@
 /* Login, client spaces and onboarding.
  * A space is one workspace. Yours holds your own accounts; each client gets a separate one, so nothing mixes.
  * A client can be invited into their own space only. The database enforces that (schema-v4.sql); this file is just the screens. */
-let pendingInvite=null,inviteName='',gateMode='in',recovering=false,localOnly=false,spaceReq=0;
+let pendingInvite=null,inviteName='',gateMode='in',recovering=false,spaceReq=0;
 try{pendingInvite=new URLSearchParams(location.search).get('invite');}catch(e){}
 const space=()=>wsList.find(w=>w.id===wsId)||null;
 const isClient=()=>wsRole==='client';
@@ -36,11 +36,10 @@ function openAuth(mode){
       <div class="gmsg" id="gMsg" role="alert"></div>
       <button class="btn primary wide" id="gGo">${up?'Create account':'Log in'}</button>${up?'<p class="muted agree">By creating an account, you agree to the <a href="terms.html" target="_blank" rel="noopener">terms</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>':''}
     </form>
-    <div class="glinks"><button id="gSwap">${up?'I already have an account':'Create an account'}</button>${up?'':'<button id="gForgot">Forgot password?</button>'}${inv?'':'<button id="gTry">Look around first</button>'}</div>`);
+    <div class="glinks"><button id="gSwap">${up?'I already have an account':'Create an account'}</button>${up?'':'<button id="gForgot">Forgot password?</button>'}</div>`);
   $('gShow').addEventListener('click',()=>{const p=$('gPass'),s=p.type==='password';p.type=s?'text':'password';$('gShow').textContent=s?'Hide':'Show';$('gShow').setAttribute('aria-pressed',s);});
   $('gSwap').addEventListener('click',()=>openAuth(up?'in':'up'));
   if($('gForgot'))$('gForgot').addEventListener('click',()=>openReset($('gEmail').value));
-  if($('gTry'))$('gTry').addEventListener('click',()=>{localOnly=true;closeGate();drawLocal();});
   $('gForm').addEventListener('submit',doAuth);
   (email?$('gPass'):$('gEmail')).focus();
 }
@@ -88,7 +87,6 @@ function openNewPass(){
   });
   $('gPass').focus();
 }
-function drawLocal(){$('localBar').hidden=!localOnly||!!authUser;}
 
 /* ---------- starting up, logging in and out ---------- */
 async function initCloud(){
@@ -112,8 +110,7 @@ function onAuth(ev,u){
   if(u){if(u.id!==before&&!recovering){if(before)clearSpace();afterLogin();}return;}
   if(before)clearSpace();          // a shared computer must not show, or copy, the last person's work
   wsList=[];over=null;$('page-clients').innerHTML='';updateSpaceUI();setSync('NOT SIGNED IN');hubLoad();
-  if(!localOnly||before){localOnly=false;openAuth();}
-  drawLocal();
+  openAuth();
 }
 function clearSpace(){
   clearTimeout(saveTimer);saveTimer=null;spaceReq++;
@@ -127,7 +124,7 @@ function clearSpace(){
 }
 async function flushSave(){if(saving)await saving;if(saveTimer&&wsId&&!RO){clearTimeout(saveTimer);saveTimer=null;return await saveWorkspace();}return true;}
 async function afterLogin(){
-  drawLocal();setSync('LOADING…');
+  setSync('LOADING…');
   let joined=null;
   if(pendingInvite){
     // Someone already logged in may have opened a link meant for another account, so ask first.
@@ -176,11 +173,10 @@ async function refreshWsList(){
   return true;
 }
 async function createSpace(name,kind){
-  // Work made while looking around is kept in a brand new account's own space, never in a client's.
-  const data=kind==='own'&&localOnly?snapshot():{posts:[],nodes:[],edges:[],folders:[]};
+  const data={posts:[],nodes:[],edges:[],folders:[]};
   const {data:row,error}=await supabaseC.from('workspaces').insert({owner:authUser.id,name,kind,data,contact_email:authUser.email}).select('id').single();
   if(error){console.error(error);return null;}
-  localOnly=false;await refreshWsList();return row.id;
+  await refreshWsList();return row.id;
 }
 async function selectWorkspace(id){
   if(!wsList.some(w=>w.id===id))return false;
