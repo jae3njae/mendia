@@ -40,11 +40,9 @@ python3 -m http.server 8000
 
 (Or the VS Code *Live Server* extension. Opening `index.html` via `file://` mostly works too, but a server is more reliable for auth redirects.)
 
-**3. Deploy on GitHub Pages**
+**3. Deploy on Cloudflare**
 
-1. Push this folder to a GitHub repo.
-2. Repo **Settings → Pages → Source: Deploy from branch**, pick `main` / root.
-3. Done — the site is static, so Pages hosts it as-is.
+Cloudflare Workers serves this folder at enfolio.app and updates it on every push to `main` (see `wrangler.jsonc`; the Worker's name must stay `enfolio`). Pages opened at a `github.io` address forward to enfolio.app.
 
 ## Connect Claude and Muse
 
